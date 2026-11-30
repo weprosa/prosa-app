@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Screen, showToast, spacing, TextField, type TextFieldRef } from '@/design-system';
 
-import { authErrorMessage, authFieldErrors, signUp } from './auth-service';
+import { authFieldErrors, signUp, signUpErrorMessage } from './auth-service';
 import { AuthFooter } from './components/auth-footer';
 import { AuthHeader } from './components/auth-header';
 import { SocialSignIn } from './components/social-sign-in';
@@ -33,10 +33,10 @@ export function SignUpScreen() {
   const mutation = useMutation({
     mutationFn: signUp,
     onError: (error) => {
-      const fieldErrors = authFieldErrors(error);
-      setErrors(fieldErrors);
-      if (Object.keys(fieldErrors).length === 0) {
-        showToast({ tone: 'error', title: authErrorMessage(error) });
+      setErrors(authFieldErrors(error));
+      const message = signUpErrorMessage(error);
+      if (message) {
+        showToast({ tone: 'error', title: message });
       }
     },
     onSuccess: (user) =>
@@ -44,6 +44,8 @@ export function SignUpScreen() {
   });
 
   const submit = () => {
+    // O teclado ainda chama submit com o botão desabilitado; cada envio gasta um token do reCAPTCHA.
+    if (mutation.isPending) return;
     const nextErrors: Errors = compactErrors({
       name: validateName(name),
       email: validateEmail(email),
