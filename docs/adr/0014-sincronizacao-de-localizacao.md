@@ -29,7 +29,8 @@ Hoje, o único envio de coordenadas previsto no contrato confirmado é o par opc
 - `src/lib/location-sync.ts` concentra `syncLocation` e `LOCATION_API_ENABLED`. O contrato de `syncLocation` recebe `LocationSyncOptions` e devolve `LocationSyncResult`, sem lançar erro.
 - `src/features/onboarding/story/story-done-screen.tsx` é o ponto previsto para chamar `syncLocation({ prompt: true })`, depois da explicação na tela "Tudo pronto".
 - `src/lib/use-location-sync.ts` é o hook previsto no layout raiz para a abertura do app e a volta do segundo plano, usando `syncLocation({ prompt: false })`.
-- `LOCATION_API_ENABLED` permanece em `false` até o back-end publicar a rota e o contrato ser confirmado. Com `false`, a sincronização não faz nenhuma chamada de rede.
+- `LOCATION_API_ENABLED` permanece em `false` até o back-end publicar a rota e o contrato ser confirmado. Com `false`, nenhuma coordenada é enviada: a sincronização ainda consulta `GET /v1/me/onboarding` para saber se o onboarding foi concluído, mas não chama `PUT /v1/me/location`.
+- O estado da sincronização (último envio, onboarding concluído e operação em andamento) pertence à sessão. Ele é zerado ao entrar em uma conta, antes de gravar o novo token, e quando a sessão expira, para que uma conta nunca herde o estado da anterior.
 
 **Contrato proposto (não publicado pelo back-end)**
 
