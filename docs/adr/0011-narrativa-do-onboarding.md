@@ -1,56 +1,75 @@
 # 0011. Narrativa do onboarding
 
-- Status: Proposto
+- Status: Aceito (contrato confirmado no prosa-api main 0b12520, 2026-11-28)
 - Data: 2026-11-19
+- Revisado: 2026-11-30
 
 ## Contexto
 
-O onboarding precisa ouvir o que a pessoa conta sobre si, sobre como se relaciona e sobre o que busca. São três capítulos com quatro perguntas cada. Ainda não existem rotas de narrativa no back-end: o contrato abaixo é uma proposta, a confirmar com os responsáveis, conforme o [ADR 0008](0008-integracao-com-o-back-end.md).
+O onboarding precisa ouvir o que a pessoa conta sobre si, sobre como se relaciona e sobre o que busca. O back-end publicou o contrato da narrativa, conforme o [ADR 0008](0008-integracao-com-o-back-end.md). Capítulos e perguntas vêm da API. Mudar ou incluir uma pergunta não exige uma nova versão do app nas lojas.
 
-O design também prevê a opção "Falar", mas microfone está fora do MVP pelo [ADR 0006](0006-permissoes.md).
+O ditado por voz já existe e segue o [ADR 0012](0012-ditado-por-voz.md). A pessoa também pode responder por texto.
 
 ## Decisão
 
 **Perguntas e fluxo**
 
-- `src/features/onboarding/story/chapters.ts` é a fonte única dos capítulos e perguntas, com identificadores estáveis em `snake_case`. Incluir ou reordenar perguntas exige mudar só essa lista. Depois, as perguntas poderão vir da API sem mudar as telas.
+- `GET /v1/me/onboarding/questions` é a fonte dos capítulos e perguntas. A lista local `chapters.ts` foi removida.
 - Uma única rota renderiza todas as perguntas. O capítulo, a pergunta atual e o texto em edição ficam em estado local: só a pergunta muda, sem navegar a cada resposta nem remontar a tela.
-- As respostas são salvas por capítulo, ao terminar ou pular o capítulo, nunca a cada tecla. Pular mantém as respostas já escritas; um texto vazio enviado explicitamente apaga aquela resposta.
-- O texto é aparado com `trim()` e limitado a `STORY_ANSWER_MAX_LENGTH` (2000 caracteres) antes do envio.
-- A aba "Falar" mostra um aviso de que o recurso ainda não está disponível e não pede permissão de microfone. Responder por texto continua disponível.
+- O app usa o `id` numérico da pergunta para salvar a resposta e não depende do texto. O back-end identifica cada pergunta por uma `key` estável. Em vez de editar uma pergunta respondida, desativa a pergunta com `is_active`.
+- As respostas são salvas por capítulo, ao terminar ou pular o capítulo, nunca a cada tecla. Só as respostas alteradas são enviadas. Pular mantém as respostas já escritas; limpar uma resposta salva a apaga via `DELETE`.
+- Antes de enviar, o texto passa por `trim()` e pelo limite recebido em `answer_max_length`. Texto vazio após esse tratamento usa `DELETE`, sem enviar um PUT vazio.
+- Cada resposta é salva em uma chamada separada, em sequência. O cache é atualizado a cada sucesso, preservando as respostas já salvas se uma chamada seguinte falhar.
+- O ditado segue as permissões e o comportamento do ADR 0012. Escrever continua disponível quando o ditado não puder ser usado.
 
-**Contrato proposto (não publicado pelo back-end)**
+**Contrato confirmado**
 
-Toda chamada usa `src/lib/api/client.ts`, com autenticação de sessão. O app não chama IA diretamente.
+Todas as chamadas usam autenticação Bearer e `api()` de `src/lib/api/client.ts`. O cliente trata respostas 204 devolvendo `null`. O app não chama IA diretamente.
 
 ```ts
-type StoryAnswer = { question_id: StoryQuestionId; text: string };
-type Story = { answers: StoryAnswer[]; completed_at: string | null };
-type StoryResponse = { story: Story };
+type StoryQuestion = {
+  id: number;
+  key: string;
+  question: string;
+  sort_order: number;
+  answer_text: string | null;
+};
+type StoryChapter = {
+  id: number;
+  key: string;
+  title: string;
+  sort_order: number;
+  questions: StoryQuestion[];
+};
+type Story = {
+  answer_max_length: number;
+  chapters: StoryChapter[];
+};
 ```
 
-`StoryQuestionId` é derivado da lista de perguntas em `chapters.ts`. `completed_at` é uma data ISO 8601 quando concluído, ou `null` antes da conclusão.
+| Método | Rota                                      | Corpo             | Resposta de sucesso                        |
+| ------ | ----------------------------------------- | ----------------- | ------------------------------------------ |
+| GET    | `/v1/me/onboarding/questions`             | —                 | `Story`                                    |
+| PUT    | `/v1/me/onboarding/questions/{id}/answer` | `{ answer_text }` | `{ answer: { question_id, answer_text } }` |
+| DELETE | `/v1/me/onboarding/questions/{id}/answer` | —                 | 204, sem corpo                             |
+| POST   | `/v1/me/onboarding/story/complete`        | —                 | `{ user: OnboardingUser }`                 |
 
-| Método | Rota                         | Corpo         | Resposta de sucesso |
-| ------ | ---------------------------- | ------------- | ------------------- |
-| GET    | `/v1/profile/story`          | —             | `{ story: Story }`  |
-| PUT    | `/v1/profile/story/answers`  | `{ answers }` | `{ story: Story }`  |
-| POST   | `/v1/profile/story/complete` | —             | `{ story: Story }`  |
+- O GET devolve apenas capítulos e perguntas ativos, já ordenados. Cada pergunta inclui a resposta salva em `answer_text`, ou `null`. O limite confirmado é `answer_max_length: 2000`; o app usa o valor recebido.
+- O PUT exige `answer_text` aparado, com até 2000 caracteres no contrato atual. Responde 422 em erro de validação e 404 se a pergunta estiver inativa.
+- O DELETE apaga a resposta. Se ela não existir, também responde 204.
+- O POST de conclusão é idempotente e devolve o usuário atualizado.
+- `GET /v1/me/onboarding` e todas as respostas `{ user }` trazem `story_completed: boolean` e `story_completed_at: string | null`. A data usa ISO 8601.
 
-- O PUT é um upsert parcial: só os `question_id` enviados mudam. Texto vazio depois de `trim()` apaga a resposta; perguntas ausentes do envio permanecem como estavam.
-- Erro esperado de validação: 422 com `message` e `errors` por campo, por exemplo `{ "message": "Confira as respostas.", "errors": { "answers.0.text": ["Use no máximo 2000 caracteres."] } }`.
-- Erro esperado de autenticação: 401, tratado pelo cliente de API com as regras de renovação e expiração de sessão do ADR 0008.
-- As respostas são tipadas com `api<StoryResponse>`, seguindo `auth-service.ts`, sem uma camada adicional de validação de payload nesta proposta.
+**Cache e retomada**
 
-**Chave de ativação e cache**
-
-- `STORY_API_ENABLED` começa em `false` e só será ligado depois que o back-end publicar as rotas e o contrato for confirmado. Com `false`, nenhuma dessas operações faz chamada de rede.
-- Na simulação, `fetchStory` resolve `{ answers: [], completed_at: null }`; `saveStoryAnswers` devolve as respostas enviadas, aparadas e limitadas, sem as vazias, e `completed_at: null`; `completeStory` devolve respostas vazias e `completed_at: new Date().toISOString()`.
-- Os hooks usam TanStack Query com chave `['profile', 'story']` e `staleTime: Infinity`, pois só este dispositivo edita. Respostas recebidas são mescladas no cache por `question_id`: o servidor prevalece nos identificadores que devolve. Exclusões explícitas também saem do cache, e concluir preserva as respostas já guardadas.
+- Os hooks usam TanStack Query com chave `['me', 'onboarding', 'questions']`. Cada salvamento atualiza `answer_text` da pergunta no cache. Cada exclusão o deixa como `null`.
+- Ao concluir, o app grava o usuário devolvido no cache de `onboardingQueryKey`.
+- `nextOnboardingHref` leva à tela final `/onboarding/story/done` quando `onboarding_completed` e `story_completed` são verdadeiros. Com o onboarding concluído e a narrativa pendente, segue para a narrativa.
+- `STORY_API_ENABLED` foi removido. A simulação também foi removida; todas essas operações usam as rotas confirmadas.
 
 ## Consequências
 
-- As telas podem usar as mesmas funções durante a simulação e após a ativação da API.
-- Com a API desligada, as respostas ficam apenas no cache em memória; não há persistência entre execuções nem envio para análise.
-- A API precisará garantir o upsert parcial e a validação das respostas. A equipe de back-end ainda precisa concordar com rotas, formatos e erros antes da ativação.
-- Voz fica adiada. Usar microfone no futuro exige rever o ADR 0006 antes de implementar captura ou solicitar permissão.
+- As respostas persistem no servidor, sem simulação em memória.
+- A lista de capítulos e perguntas depende da rede. As telas têm estados de carregamento e erro.
+- O back-end pode mudar ou incluir perguntas sem publicar uma nova versão do app.
+- Salvar um capítulo exige uma chamada por resposta alterada. Atualizar o cache a cada sucesso preserva o progresso se houver falha parcial.

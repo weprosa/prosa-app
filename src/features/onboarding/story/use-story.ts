@@ -6,77 +6,77 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { StoryQuestionId } from '@/features/onboarding/story/chapters';
+import { completeStory, type OnboardingUser } from '@/features/onboarding/onboarding-service';
 import {
-  completeStory,
+  DEFAULT_ANSWER_MAX_LENGTH,
   fetchStory,
-  saveStoryAnswers,
+  saveStoryAnswer,
   type Story,
   type StoryAnswer,
 } from '@/features/onboarding/story/story-service';
+import { onboardingQueryKey } from '@/features/onboarding/use-onboarding';
 
-export const storyQueryKey = ['profile', 'story'] as const;
-
-function mergeStory(
-  previous: Story | undefined,
-  story: Story,
-  submitted: StoryAnswer[] = [],
-): Story {
-  const answers = new Map(previous?.answers.map((answer) => [answer.question_id, answer]));
-
-  // A simulação não devolve respostas vazias; remove também do cache o que foi apagado.
-  for (const answer of submitted) {
-    if (!answer.text.trim()) answers.delete(answer.question_id);
-  }
-  for (const answer of story.answers) {
-    if (answer.text.trim()) answers.set(answer.question_id, answer);
-    else answers.delete(answer.question_id);
-  }
-
-  return { ...story, answers: Array.from(answers.values()) };
-}
+export const storyQueryKey = ['me', 'onboarding', 'questions'] as const;
 
 export function useStory(): UseQueryResult<Story> {
-  const queryClient = useQueryClient();
-
   return useQuery({
     queryKey: storyQueryKey,
-    queryFn: async ({ signal }) => {
-      const story = await fetchStory(signal);
-      return mergeStory(queryClient.getQueryData<Story>(storyQueryKey), story);
-    },
+    queryFn: ({ signal }) => fetchStory(signal),
     staleTime: Infinity,
   });
 }
 
-export function useSaveStoryAnswers(): UseMutationResult<Story, Error, StoryAnswer[]> {
+/** Salva em sequência e atualiza o cache após cada resposta confirmada pelo servidor. */
+export function useSaveStoryAnswers(): UseMutationResult<void, Error, StoryAnswer[]> {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: saveStoryAnswers,
-    onSuccess: (story, answers) => {
-      queryClient.setQueryData<Story>(storyQueryKey, (previous) =>
-        mergeStory(previous, story, answers),
-      );
+    mutationFn: async (answers) => {
+      const maxLength =
+        queryClient.getQueryData<Story>(storyQueryKey)?.answer_max_length ??
+        DEFAULT_ANSWER_MAX_LENGTH;
+
+      for (const answer of answers) {
+        const answerText = await saveStoryAnswer(answer, maxLength);
+        queryClient.setQueryData<Story>(storyQueryKey, (previous) => {
+          if (!previous) return previous;
+
+          return {
+            ...previous,
+            chapters: previous.chapters.map((chapter) => ({
+              ...chapter,
+              questions: chapter.questions.map((question) =>
+                question.id === answer.question_id
+                  ? { ...question, answer_text: answerText }
+                  : question,
+              ),
+            })),
+          };
+        });
+      }
     },
   });
 }
 
-export function useCompleteStory(): UseMutationResult<Story, Error, void> {
+/** Conclui a narrativa e grava o usuário devolvido no cache do onboarding. */
+export function useCompleteStory(): UseMutationResult<OnboardingUser, Error, void> {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: completeStory,
-    onSuccess: (story) => {
-      queryClient.setQueryData<Story>(storyQueryKey, (previous) => mergeStory(previous, story));
+    onSuccess: (user) => {
+      queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
     },
   });
 }
 
-export function answersByQuestion(
-  story: Story | undefined,
-): Partial<Record<StoryQuestionId, string>> {
-  return Object.fromEntries(
-    story?.answers.map(({ question_id, text }) => [question_id, text]) ?? [],
-  );
+/** Mapa de todas as perguntas com resposta salva, sem as respostas nulas. */
+export function answersByQuestion(story: Story | undefined): Record<number, string> {
+  const answers: Record<number, string> = {};
+  for (const chapter of story?.chapters ?? []) {
+    for (const question of chapter.questions) {
+      if (question.answer_text !== null) answers[question.id] = question.answer_text;
+    }
+  }
+  return answers;
 }
