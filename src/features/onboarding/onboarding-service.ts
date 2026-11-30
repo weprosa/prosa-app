@@ -1,7 +1,7 @@
 import { api } from '@/lib/api/client';
 import { cepDigits } from '@/lib/viacep';
 
-// Contrato da OpenAPI do prosa-api em main, commit 235b623 (2026-11-26).
+// Contrato da OpenAPI do prosa-api em main, commit 0b12520 (2026-11-28).
 export type GenderIdentity = 'woman' | 'man' | 'non_binary';
 export type RelationshipIntention = 'serious_relationship' | 'casual' | 'open_to_exploring';
 export type ChildSituation =
@@ -35,6 +35,8 @@ export type OnboardingUser = {
   latitude: number | null;
   longitude: number | null;
   onboarding_completed: boolean;
+  story_completed: boolean;
+  story_completed_at: string | null;
   preferences: OnboardingPreferences;
 };
 
@@ -42,10 +44,13 @@ type AddressKey = 'postal_code' | 'street' | 'neighborhood' | 'city' | 'state';
 
 /**
  * A API devolve `preferences: null` enquanto a pessoa não salvou nenhuma preferência.
- * Versões anteriores podem omitir campos de endereço e a conclusão do onboarding.
+ * Versões anteriores podem omitir campos de endereço e a conclusão do onboarding e da narrativa.
  */
 type OnboardingResponse = {
-  user: Omit<OnboardingUser, 'preferences' | AddressKey | 'onboarding_completed'> & {
+  user: Omit<
+    OnboardingUser,
+    'preferences' | AddressKey | 'onboarding_completed' | 'story_completed' | 'story_completed_at'
+  > & {
     preferences: OnboardingPreferences | null;
     postal_code?: string | null;
     street?: string | null;
@@ -53,6 +58,8 @@ type OnboardingResponse = {
     city?: string | null;
     state?: string | null;
     onboarding_completed?: boolean;
+    story_completed?: boolean;
+    story_completed_at?: string | null;
   };
 };
 
@@ -100,7 +107,7 @@ export type LifestyleInput = {
 
 async function request(
   path: string,
-  options: { method?: 'PUT'; body?: unknown; signal?: AbortSignal } = {},
+  options: { method?: 'PUT' | 'POST'; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<OnboardingUser> {
   const { user } = await api<OnboardingResponse>(`/v1/me/onboarding${path}`, options);
   return {
@@ -112,11 +119,17 @@ async function request(
     city: user.city ?? null,
     state: user.state ?? null,
     onboarding_completed: user.onboarding_completed ?? false,
+    story_completed: user.story_completed ?? false,
+    story_completed_at: user.story_completed_at ?? null,
   };
 }
 
 export function fetchOnboarding(signal?: AbortSignal): Promise<OnboardingUser> {
   return request('', { signal });
+}
+
+export function completeStory(): Promise<OnboardingUser> {
+  return request('/story/complete', { method: 'POST' });
 }
 
 export function updateProfile(input: ProfileInput): Promise<OnboardingUser> {
