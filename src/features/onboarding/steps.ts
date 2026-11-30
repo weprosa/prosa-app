@@ -6,6 +6,7 @@ export const PROFILE_HREF = '/onboarding/profile' as const satisfies Href;
 export const PREFERENCES_HREF = '/onboarding/preferences' as const satisfies Href;
 export const LIFESTYLE_HREF = '/onboarding/lifestyle' as const satisfies Href;
 export const STORY_HREF = '/onboarding/story' as const satisfies Href;
+export const STORY_DONE_HREF = '/onboarding/story/done' as const satisfies Href;
 
 /**
  * Ordem do onboarding. A barra de progresso e o "1 de 3" saem daqui: para incluir
@@ -30,8 +31,8 @@ export function stepPosition(id: OnboardingStepId) {
 }
 
 export function nextOnboardingHref(user: OnboardingUser) {
-  // A conclusão da etapa 3 vale mesmo quando todo o estilo de vida ficou vazio.
-  if (user.onboarding_completed) return STORY_HREF;
+  // Onboarding concluído retoma a narrativa, ou sua tela final se ela também foi concluída.
+  if (user.onboarding_completed) return user.story_completed ? STORY_DONE_HREF : STORY_HREF;
 
   const { preferences } = user;
   const profileIncomplete =

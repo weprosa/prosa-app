@@ -1,46 +1,83 @@
 import { api } from '@/lib/api/client';
 
-import {
-  STORY_ANSWER_MAX_LENGTH,
-  type StoryQuestionId,
-} from '@/features/onboarding/story/chapters';
+// Contrato do prosa-api em main, commit 0b12520 (2026-11-28). Capítulos e perguntas vêm do
+// back-end: incluir, trocar ou reordenar perguntas não exige nova versão do app. Ver docs/adr/0011.
 
-export type StoryAnswer = { question_id: StoryQuestionId; text: string };
-export type Story = { answers: StoryAnswer[]; completed_at: string | null };
+export type StoryQuestion = {
+  id: number;
+  key: string;
+  question: string;
+  sort_order: number;
+  answer_text: string | null;
+};
 
-type StoryResponse = { story: Story };
+export type StoryChapter = {
+  id: number;
+  key: string;
+  title: string;
+  sort_order: number;
+  questions: StoryQuestion[];
+};
 
-/** Desligado até o back-end publicar as rotas (docs/adr/0011). Com false, nada vai à rede. */
-export const STORY_API_ENABLED = false;
+export type Story = { answer_max_length: number; chapters: StoryChapter[] };
 
-// Contrato proposto, ainda sem rotas no back-end. Ver docs/adr/0011.
+/** Texto vazio depois de `trim()` apaga a resposta daquela pergunta. */
+export type StoryAnswer = { question_id: number; text: string };
+
+/** Limite usado se a API não informar `answer_max_length`. */
+export const DEFAULT_ANSWER_MAX_LENGTH = 2000;
+
+type QuestionsResponse = {
+  answer_max_length?: number;
+  chapters: (Omit<StoryChapter, 'questions'> & {
+    questions?: (Omit<StoryQuestion, 'answer_text'> & { answer_text?: string | null })[];
+  })[];
+};
+
+type AnswerResponse = { answer: { question_id: number; answer_text: string } };
+
+const bySortOrder = (a: { sort_order: number }, b: { sort_order: number }) =>
+  a.sort_order - b.sort_order;
+
+/** Capítulos e perguntas ativos, em ordem, com a resposta da pessoa logada. */
 export async function fetchStory(signal?: AbortSignal): Promise<Story> {
-  if (!STORY_API_ENABLED) return { answers: [], completed_at: null };
+  const response = await api<QuestionsResponse>('/v1/me/onboarding/questions', { signal });
 
-  const { story } = await api<StoryResponse>('/v1/profile/story', { signal });
-  return story;
+  const chapters = response.chapters
+    .map((chapter) => ({
+      ...chapter,
+      questions: (chapter.questions ?? [])
+        .map((question) => ({ ...question, answer_text: question.answer_text?.trim() || null }))
+        .sort(bySortOrder),
+    }))
+    .filter((chapter) => chapter.questions.length > 0)
+    .sort(bySortOrder);
+
+  return {
+    answer_max_length: response.answer_max_length ?? DEFAULT_ANSWER_MAX_LENGTH,
+    chapters,
+  };
 }
 
-export async function saveStoryAnswers(answers: StoryAnswer[]): Promise<Story> {
-  const normalizedAnswers = answers.map(({ question_id, text }) => ({
-    question_id,
-    text: text.trim().slice(0, STORY_ANSWER_MAX_LENGTH),
-  }));
+/**
+ * Salva ou apaga uma resposta. Devolve o texto gravado, ou `null` quando a resposta foi apagada.
+ * `DELETE` responde 204; apagar uma resposta que não existe também é aceito.
+ */
+export async function saveStoryAnswer(
+  { question_id, text }: StoryAnswer,
+  maxLength: number,
+): Promise<string | null> {
+  const path = `/v1/me/onboarding/questions/${question_id}/answer`;
+  const answer = text.trim().slice(0, maxLength);
 
-  if (!STORY_API_ENABLED) {
-    return { answers: normalizedAnswers.filter(({ text }) => text.length > 0), completed_at: null };
+  if (!answer) {
+    await api<null>(path, { method: 'DELETE' });
+    return null;
   }
 
-  const { story } = await api<StoryResponse>('/v1/profile/story/answers', {
+  const response = await api<AnswerResponse>(path, {
     method: 'PUT',
-    body: { answers: normalizedAnswers },
+    body: { answer_text: answer },
   });
-  return story;
-}
-
-export async function completeStory(): Promise<Story> {
-  if (!STORY_API_ENABLED) return { answers: [], completed_at: new Date().toISOString() };
-
-  const { story } = await api<StoryResponse>('/v1/profile/story/complete', { method: 'POST' });
-  return story;
+  return response.answer.answer_text;
 }

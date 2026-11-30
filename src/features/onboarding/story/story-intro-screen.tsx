@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Fragment, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import {
   Button,
+  colors,
   Divider,
   IconButton,
   Notice,
@@ -15,11 +16,22 @@ import {
   TextButton,
 } from '@/design-system';
 
-import { LIFESTYLE_HREF } from '@/features/onboarding/steps';
-import { STORY_CHAPTERS } from '@/features/onboarding/story/chapters';
-import { useCompleteStory } from '@/features/onboarding/story/use-story';
+import { LIFESTYLE_HREF, STORY_DONE_HREF } from '@/features/onboarding/steps';
+import { useCompleteStory, useStory } from '@/features/onboarding/story/use-story';
+
+/** Sem capítulos carregados, a contagem fica de fora em vez de mostrar "São 0 capítulos". */
+function chaptersSummary(count: number) {
+  if (count === 0) return '';
+  return count === 1
+    ? 'É 1 capítulo com perguntas abertas. '
+    : `São ${count} capítulos com perguntas abertas. `;
+}
 
 export function StoryIntroScreen() {
+  const story = useStory();
+  const chapters = story.data?.chapters ?? [];
+  const loading = !story.data && (!story.isError || story.isFetching);
+  const unavailable = story.isError || (!loading && chapters.length === 0);
   const completeStory = useCompleteStory();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(LIFESTYLE_HREF));
 
@@ -34,7 +46,7 @@ export function StoryIntroScreen() {
       onSettled: () => {
         skipping.current = false;
       },
-      onSuccess: () => router.replace('/onboarding/story/done'),
+      onSuccess: () => router.replace(STORY_DONE_HREF),
       onError: () => {
         showToast({
           tone: 'error',
@@ -46,30 +58,38 @@ export function StoryIntroScreen() {
   };
 
   return (
-    <Screen scroll>
-      <View style={styles.topBar}>
-        <IconButton
-          icon="chevron-back"
-          accessibilityLabel="Voltar"
-          onPress={goBack}
-          disabled={completeStory.isPending}
-        />
-      </View>
+    <Screen>
+      <FlatList
+        data={unavailable ? [] : chapters}
+        keyExtractor={(chapter) => chapter.key}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <>
+            <View style={styles.topBar}>
+              <IconButton
+                icon="chevron-back"
+                accessibilityLabel="Voltar"
+                onPress={goBack}
+                disabled={completeStory.isPending}
+              />
+            </View>
 
-      <View style={styles.header}>
-        <Text variant="title" accessibilityRole="header">
-          Agora é a sua vez de contar
-        </Text>
-        <Text color="textSecondary">
-          São {STORY_CHAPTERS.length} capítulos com perguntas abertas. Você pode escrever ou falar.
-          Pode pular qualquer pergunta ou o capítulo inteiro se quiser.
-        </Text>
-      </View>
+            <View style={styles.header}>
+              <Text variant="title" accessibilityRole="header">
+                Agora é a sua vez de contar
+              </Text>
+              <Text color="textSecondary">
+                {chaptersSummary(chapters.length)}Você pode escrever ou falar. Pode pular qualquer
+                pergunta ou o capítulo inteiro se quiser.
+              </Text>
+            </View>
 
-      <View>
-        <Divider />
-        {STORY_CHAPTERS.map((chapter, index) => (
-          <Fragment key={chapter.id}>
+            <Divider />
+          </>
+        }
+        renderItem={({ item: chapter, index }) => (
+          <>
             <View style={styles.chapter}>
               <Text variant="heading" color="link" style={styles.number}>
                 {index + 1}
@@ -77,32 +97,58 @@ export function StoryIntroScreen() {
               <Text variant="heading">{chapter.title}</Text>
             </View>
             <Divider />
-          </Fragment>
-        ))}
-      </View>
-
-      <View style={styles.footer}>
-        <Notice
-          icon="lock-closed-outline"
-          message="Suas respostas ficam privadas. Você pode voltar e editar depois."
-        />
-        <Button
-          label="Começar"
-          onPress={() => router.push('/onboarding/story/questions')}
-          disabled={completeStory.isPending}
-        />
-        <TextButton
-          label="Pular essa etapa"
-          onPress={skipStory}
-          disabled={completeStory.isPending}
-          accessibilityState={{ disabled: completeStory.isPending }}
-        />
-      </View>
+          </>
+        )}
+        ListEmptyComponent={
+          <View style={styles.status}>
+            {loading ? (
+              <ActivityIndicator
+                color={colors.primary}
+                accessibilityLabel="Carregando as perguntas"
+              />
+            ) : (
+              <>
+                <Notice message="Não foi possível carregar as perguntas. Confira sua internet e tente de novo." />
+                <Button
+                  label="Tentar de novo"
+                  variant="secondary"
+                  onPress={() => void story.refetch()}
+                  loading={story.isFetching}
+                  disabled={completeStory.isPending}
+                />
+              </>
+            )}
+          </View>
+        }
+        ListFooterComponentStyle={styles.listFooter}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            <Notice
+              icon="lock-closed-outline"
+              message="Suas respostas ficam privadas. Você pode voltar e editar depois."
+            />
+            <Button
+              label="Começar"
+              onPress={() => router.push('/onboarding/story/questions')}
+              disabled={loading || unavailable || completeStory.isPending}
+            />
+            <TextButton
+              label="Pular essa etapa"
+              onPress={skipStory}
+              disabled={completeStory.isPending}
+              accessibilityState={{ disabled: completeStory.isPending }}
+            />
+          </View>
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  list: { flexGrow: 1 },
+  listFooter: { flex: 1 },
+  status: { gap: spacing.md, paddingTop: spacing.lg },
   topBar: { width: sizes.touchTarget, marginLeft: -spacing.sm, marginBottom: spacing.xs },
   header: { gap: spacing.xxs, marginTop: spacing.lg, marginBottom: spacing.lg },
   chapter: {
