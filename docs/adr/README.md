@@ -17,6 +17,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0011](0011-narrativa-do-onboarding.md)      | Narrativa do onboarding                       | Proposto |
 | [0012](0012-ditado-por-voz.md)               | Ditado por voz na narrativa                   | Aceito   |
 | [0014](0014-sincronizacao-de-localizacao.md) | Sincronização de localização                  | Proposto |
+| [0015](0015-recaptcha-no-cadastro.md)        | reCAPTCHA no cadastro                         | Aceito   |
 
 ## Como criar um ADR
 

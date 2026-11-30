@@ -22,6 +22,7 @@ Confirmado (doc OpenAPI "Prosa API 0.0.1", 2026-11-14):
 
 - Base: `https://prosa-api-production-xrtdnk.laravel.cloud/api` (health check em `/up`). Em `.env` para dev e em `eas.json` para os builds.
 - `POST /v1/auth/register` (201) e `POST /v1/auth/login` (200) respondem `{ user, token: { access_token, token_type: "Bearer", expires_in } }`. Token enviado como `Authorization: Bearer`.
+- Desde 2026-11-29, `POST /v1/auth/register` exige também `recaptcha_token` (string obrigatória), conforme a OpenAPI atualizada. Login e Google não exigem captcha. Ver [ADR 0015](0015-recaptcha-no-cadastro.md).
 - `POST /v1/auth/google`, sem autenticação, recebe `{ id_token: string }` (máximo 8192) e responde 200 com `{ user, token: { access_token, token_type: "Bearer", expires_in } }`. Erros: 401 `invalid_google_token` ("Token do Google inválido."), 409 `social_account_conflict` (e-mail já vinculado a outra conta Google), 422 de validação e 429 por limite de 5 chamadas por minuto por IP.
 - Erros: 422 com `message`, `code` e `errors` por campo; login inválido é 401 `invalid_credentials`.
 - Sessão (JWT, 60 min): o app guarda token e validade no SecureStore e renova com `POST /v1/auth/refresh` quando faltam menos de 5 min, ou uma vez após um 401, com uma renovação por vez. Token já expirado não é renovado: a pessoa entra de novo (decisão de produto, 2026-11-14). Ao abrir o app, sessão válida é conferida com `GET /v1/auth/user`.
@@ -46,6 +47,10 @@ Pendências do onboarding:
 - `birth_date` só é validado como anterior a hoje: a API aceita menores de 18 anos. O app bloqueia no cliente, mas a regra precisa existir no servidor.
 - Desde 2026-11-25, `PUT /v1/me/onboarding/profile` sem `latitude`/`longitude` **apaga** as coordenadas salvas (antes as mantinha). A etapa de perfil sempre manda o par: as coordenadas já salvas, as lidas agora, ou `null` quando a pessoa troca a cidade à mão. Isso também dá à pessoa um jeito de retirar a localização.
 - Trocar o interesse na etapa 1 depois de salvar as preferências exige um segundo PUT (`/preferences`) com todos os campos, porque `target_genders` só existe ali.
+
+Pendências do cadastro:
+
+- O back-end só aceita chave Android do reCAPTCHA Enterprise. Não há chave iOS nem verificação de bundle iOS; o cadastro por e-mail no iOS falha com a verificação ligada, até o servidor aceitar uma chave iOS. Ver [ADR 0015](0015-recaptcha-no-cadastro.md).
 
 Proposto, sem rota no back-end:
 

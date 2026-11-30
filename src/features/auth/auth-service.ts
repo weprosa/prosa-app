@@ -2,6 +2,7 @@ import { api, ApiError, NetworkError } from '@/lib/api/client';
 import { fieldErrors } from '@/lib/api/errors';
 import { getGoogleIdToken, GoogleSignInError } from '@/lib/google-sign-in';
 import { queryClient } from '@/lib/query-client';
+import { getRecaptchaToken, RecaptchaError } from '@/lib/recaptcha';
 import { saveSession } from '@/lib/session';
 
 // Contrato confirmado pela doc OpenAPI do back-end (Prosa API 0.0.1). Ver docs/adr/0008.
@@ -61,9 +62,10 @@ export async function signInWithGoogle(): Promise<User | null> {
 
 /** Cria a conta. Não abre sessão: a pessoa é levada para entrar com a conta nova. */
 export async function signUp(input: SignUpInput) {
+  const recaptchaToken = await getRecaptchaToken('register');
   const { user } = await api<AuthResponse>('/v1/auth/register', {
     method: 'POST',
-    body: { ...input, password_confirmation: input.password },
+    body: { ...input, password_confirmation: input.password, recaptcha_token: recaptchaToken },
     auth: false,
   });
   return user;
@@ -71,6 +73,16 @@ export async function signUp(input: SignUpInput) {
 
 /** Mensagem para o topo do formulário quando o erro não pertence a um campo. */
 export function authErrorMessage(error: unknown) {
+  if (error instanceof RecaptchaError) {
+    switch (error.reason) {
+      case 'unavailable':
+        return 'O cadastro com e-mail funciona no app instalado, não no Expo Go ou na web.';
+      case 'not_configured':
+        return 'O cadastro com e-mail ainda não está disponível neste aparelho. Tente entrar com Google.';
+      case 'failed':
+        return 'Não conseguimos confirmar que você não é um robô. Tente de novo.';
+    }
+  }
   if (error instanceof GoogleSignInError) {
     switch (error.reason) {
       case 'unavailable':
@@ -92,5 +104,14 @@ export function authErrorMessage(error: unknown) {
 
 /** Primeiro erro de cada campo, vindo da validação (422) do Laravel. */
 export function authFieldErrors(error: unknown): Record<string, string> {
-  return fieldErrors(error);
+  const errors = fieldErrors(error);
+  delete errors.recaptcha_token;
+  return errors;
+}
+
+/** Mensagem do cadastro para falha de segurança ou erro sem campo no formulário. */
+export function signUpErrorMessage(error: unknown): string | null {
+  const recaptchaMessage = fieldErrors(error).recaptcha_token;
+  if (recaptchaMessage) return recaptchaMessage;
+  return Object.keys(authFieldErrors(error)).length === 0 ? authErrorMessage(error) : null;
 }
