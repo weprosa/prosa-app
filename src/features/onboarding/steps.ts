@@ -6,6 +6,7 @@ export const PROFILE_HREF = '/onboarding/profile' as const satisfies Href;
 export const PREFERENCES_HREF = '/onboarding/preferences' as const satisfies Href;
 export const LIFESTYLE_HREF = '/onboarding/lifestyle' as const satisfies Href;
 export const STORY_HREF = '/onboarding/story' as const satisfies Href;
+export const STORY_DONE_HREF = '/onboarding/story/done' as const satisfies Href;
 
 /**
  * Ordem do onboarding. A barra de progresso e o "1 de 3" saem daqui: para incluir
@@ -30,18 +31,21 @@ export function stepPosition(id: OnboardingStepId) {
 }
 
 export function nextOnboardingHref(user: OnboardingUser) {
+  // Onboarding concluído retoma a narrativa, ou sua tela final se ela também foi concluída.
+  if (user.onboarding_completed) return user.story_completed ? STORY_DONE_HREF : STORY_HREF;
+
   const { preferences } = user;
   const profileIncomplete =
-    !user.nickname?.trim() || !user.birth_date || !user.gender_identity || !user.city?.trim();
+    !user.nickname?.trim() ||
+    !user.birth_date?.trim() ||
+    !user.gender_identity?.trim() ||
+    !user.city?.trim() ||
+    !user.postal_code?.trim() ||
+    !user.street?.trim() ||
+    !user.state?.trim();
 
   // O interesse da etapa 1 só é persistido ao salvar as preferências na etapa 2.
   if (profileIncomplete || preferences.relationship_intention === null) return PROFILE_HREF;
 
-  const lifestyleEmpty =
-    preferences.alcohol_frequency === null &&
-    preferences.smoking_frequency === null &&
-    preferences.religion === null &&
-    preferences.religion_importance === null;
-
-  return lifestyleEmpty ? LIFESTYLE_HREF : STORY_HREF;
+  return LIFESTYLE_HREF;
 }

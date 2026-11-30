@@ -1,10 +1,11 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Linking, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import {
   Button,
+  colors,
   DictationButton,
   IconButton,
   Notice,
@@ -20,36 +21,35 @@ import {
   type SegmentedOption,
 } from '@/design-system';
 
-import {
-  STORY_ANSWER_MAX_LENGTH,
-  STORY_CHAPTERS,
-  type StoryQuestionId,
-} from '@/features/onboarding/story/chapters';
-import type { StoryAnswer } from '@/features/onboarding/story/story-service';
+import type { Story, StoryAnswer, StoryChapter } from '@/features/onboarding/story/story-service';
 import {
   answersByQuestion,
   useCompleteStory,
   useSaveStoryAnswers,
   useStory,
 } from '@/features/onboarding/story/use-story';
-import { STORY_HREF } from '@/features/onboarding/steps';
+import { STORY_DONE_HREF, STORY_HREF } from '@/features/onboarding/steps';
 import { useVoiceDictation } from '@/lib/voice-dictation';
 
 type AnswerMode = 'write' | 'speak';
 type Position = { chapterIndex: number; questionIndex: number };
-type StoryDrafts = Partial<Record<StoryQuestionId, string>>;
+type StoryDrafts = Record<number, string>;
 
 const ANSWER_MODES = [
   { value: 'write', label: 'Escrever', icon: 'create-outline' },
   { value: 'speak', label: 'Falar', icon: 'mic-outline' },
 ] as const satisfies readonly SegmentedOption<AnswerMode>[];
 
-function goBack(position: Position, setPosition: (position: Position) => void) {
+function goBack(
+  position: Position,
+  setPosition: (position: Position) => void,
+  chapters: StoryChapter[],
+) {
   if (position.questionIndex > 0) {
     setPosition({ ...position, questionIndex: position.questionIndex - 1 });
   } else if (position.chapterIndex > 0) {
     const chapterIndex = position.chapterIndex - 1;
-    setPosition({ chapterIndex, questionIndex: STORY_CHAPTERS[chapterIndex].questions.length - 1 });
+    setPosition({ chapterIndex, questionIndex: chapters[chapterIndex].questions.length - 1 });
   } else if (router.canGoBack()) {
     router.back();
   } else {
@@ -58,7 +58,62 @@ function goBack(position: Position, setPosition: (position: Position) => void) {
 }
 
 export function StoryQuestionsScreen() {
-  const [position, setPosition] = useState<Position>({ chapterIndex: 0, questionIndex: 0 });
+  const story = useStory();
+
+  if (!story.data || story.data.chapters.length === 0) {
+    const loading = !story.data && (!story.isError || story.isFetching);
+
+    return (
+      <Screen>
+        <View style={styles.topBar}>
+          <View style={styles.back}>
+            <IconButton
+              icon="chevron-back"
+              accessibilityLabel="Voltar"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace(STORY_HREF))}
+            />
+          </View>
+        </View>
+        <View style={styles.status}>
+          {loading ? (
+            <ActivityIndicator
+              color={colors.primary}
+              accessibilityLabel="Carregando as perguntas"
+            />
+          ) : (
+            <>
+              <Notice message="Não foi possível carregar as perguntas. Confira sua internet e tente de novo." />
+              <Button
+                label="Tentar de novo"
+                onPress={() => void story.refetch()}
+                loading={story.isFetching}
+              />
+            </>
+          )}
+        </View>
+      </Screen>
+    );
+  }
+
+  return <StoryQuestionsContent story={story.data} />;
+}
+
+function StoryQuestionsContent({ story }: { story: Story }) {
+  const [storedPosition, setPosition] = useState<Position>({ chapterIndex: 0, questionIndex: 0 });
+  const chapters = story.chapters;
+  // O refetch pode remover capítulos ou perguntas enquanto a tela está aberta.
+  const chapterIndex = Math.min(storedPosition.chapterIndex, chapters.length - 1);
+  const questionIndex = Math.min(
+    storedPosition.questionIndex,
+    chapters[chapterIndex].questions.length - 1,
+  );
+  const position = { chapterIndex, questionIndex };
+  if (
+    storedPosition.chapterIndex !== chapterIndex ||
+    storedPosition.questionIndex !== questionIndex
+  ) {
+    setPosition(position);
+  }
   const [drafts, setDraftState] = useState<StoryDrafts>({});
   const draftsRef = useRef<StoryDrafts>({});
   const [mode, setMode] = useState<AnswerMode>('write');
@@ -71,16 +126,15 @@ export function StoryQuestionsScreen() {
     setDraftState(next);
   }
   const dictation = useVoiceDictation((key, text) =>
-    setDrafts((previous) => ({ ...previous, [key as StoryQuestionId]: text })),
+    setDrafts((previous) => ({ ...previous, [Number(key)]: text })),
   );
-  const story = useStory();
   const saveStoryAnswers = useSaveStoryAnswers();
   const completeStory = useCompleteStory();
   const isFocused = useIsFocused();
-  const serverAnswers = answersByQuestion(story.data);
-  const chapter = STORY_CHAPTERS[position.chapterIndex];
+  const serverAnswers = answersByQuestion(story);
+  const chapter = chapters[position.chapterIndex];
   const question = chapter.questions[position.questionIndex];
-  const isLastChapter = position.chapterIndex === STORY_CHAPTERS.length - 1;
+  const isLastChapter = position.chapterIndex === chapters.length - 1;
   const isLastQuestion = position.questionIndex === chapter.questions.length - 1;
   const isPending = transitioning || saveStoryAnswers.isPending || completeStory.isPending;
   const listening = dictation.status === 'listening';
@@ -125,7 +179,7 @@ export function StoryQuestionsScreen() {
   }
 
   const onHardwareBack = useEffectEvent(() => {
-    void transition(() => goBack(position, setPosition));
+    void transition(() => goBack(position, setPosition, chapters));
     return true;
   });
 
@@ -148,7 +202,7 @@ export function StoryQuestionsScreen() {
 
       if (isLastChapter) {
         await completeStory.mutateAsync();
-        router.replace('/onboarding/story/done');
+        router.replace(STORY_DONE_HREF);
       } else {
         setPosition({ chapterIndex: position.chapterIndex + 1, questionIndex: 0 });
       }
@@ -187,9 +241,9 @@ export function StoryQuestionsScreen() {
       Keyboard.dismiss();
       dictation.clearError();
       void dictation.start({
-        sessionKey: question.id,
+        sessionKey: String(question.id),
         initialText: draftsRef.current[question.id] ?? serverAnswers[question.id] ?? '',
-        maxLength: STORY_ANSWER_MAX_LENGTH,
+        maxLength: story.answer_max_length,
       });
     }
   };
@@ -201,7 +255,7 @@ export function StoryQuestionsScreen() {
           <IconButton
             icon="chevron-back"
             accessibilityLabel="Voltar"
-            onPress={() => void transition(() => goBack(position, setPosition))}
+            onPress={() => void transition(() => goBack(position, setPosition, chapters))}
             disabled={isPending}
           />
         </View>
@@ -215,7 +269,7 @@ export function StoryQuestionsScreen() {
       </View>
 
       <Text variant="bodySmall" color="textSecondary" style={styles.caption}>
-        Capítulo {position.chapterIndex + 1} de {STORY_CHAPTERS.length} · Pergunta{' '}
+        Capítulo {position.chapterIndex + 1} de {chapters.length} · Pergunta{' '}
         {position.questionIndex + 1} de {chapter.questions.length}
       </Text>
       <ProgressSteps current={position.questionIndex + 1} total={chapter.questions.length} />
@@ -227,7 +281,7 @@ export function StoryQuestionsScreen() {
             {chapter.title}
           </Text>
           <Text variant="title" accessibilityRole="header">
-            {question.prompt}
+            {question.question}
           </Text>
         </Animated.View>
         <SegmentedControl
@@ -238,7 +292,7 @@ export function StoryQuestionsScreen() {
         />
         <TextArea
           fill
-          accessibilityLabel={question.prompt}
+          accessibilityLabel={question.question}
           placeholder={
             mode === 'speak'
               ? 'O que você falar aparece aqui, em texto.'
@@ -246,7 +300,7 @@ export function StoryQuestionsScreen() {
           }
           value={currentText}
           onChangeText={(text) => setDrafts((previous) => ({ ...previous, [question.id]: text }))}
-          maxLength={STORY_ANSWER_MAX_LENGTH}
+          maxLength={story.answer_max_length}
           autoCapitalize="sentences"
           hint="Sem resposta certa. Se preferir, pode seguir sem responder."
           editable={!isPending && !listening && dictation.status !== 'stopping'}
@@ -322,6 +376,7 @@ export function StoryQuestionsScreen() {
 }
 
 const styles = StyleSheet.create({
+  status: { flex: 1, justifyContent: 'center', gap: spacing.md },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
