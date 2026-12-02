@@ -1,6 +1,7 @@
 import { api, ApiError, NetworkError } from '@/lib/api/client';
 import { fieldErrors } from '@/lib/api/errors';
 import { getGoogleIdToken, GoogleSignInError } from '@/lib/google-sign-in';
+import { resetLocationSync } from '@/lib/location-sync';
 import { queryClient } from '@/lib/query-client';
 import { getRecaptchaToken, RecaptchaError } from '@/lib/recaptcha';
 import { saveSession } from '@/lib/session';
@@ -24,6 +25,8 @@ export type SignUpInput = { name: string; email: string; password: string };
 
 async function startSession({ user, token }: AuthResponse) {
   if (!token.access_token) throw new Error('Token ausente na resposta de autenticação.');
+  // Antes de gravar o novo token: invalida a sincronização de localização da conta anterior.
+  resetLocationSync();
   await saveSession(token.access_token, token.expires_in);
   // Dados em cache pertencem à conta anterior.
   queryClient.clear();

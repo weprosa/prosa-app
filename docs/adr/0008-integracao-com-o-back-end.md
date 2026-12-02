@@ -44,6 +44,8 @@ Pendências do onboarding:
 
 - `GET /v1/religions` (público) agora devolve o catálogo `{ religions: [{ id, name, sort_order }] }`, mas o app ainda usa `RELIGION_OPTIONS`, lista fixa que espelha os IDs e nomes do `ReligionSeeder`. Trocar pela consulta ao catálogo é a próxima pendência da etapa 3.
 - A API não aceita "Prefiro não dizer" para gênero. As novas opções compartilhadas contêm apenas Homem, Mulher e Não-binário.
+- A etapa de perfil sempre manda o par `latitude`/`longitude`: as coordenadas já salvas, as lidas agora, ou `null` quando a pessoa troca a cidade à mão. Sem isso, o PUT de perfil apagaria as coordenadas salvas. Isso também dá à pessoa um jeito de retirar a localização.
+- A sincronização de localização usa `onboarding_completed` para saber quando enviar a posição ([ADR 0014](0014-sincronizacao-de-localizacao.md)).
 - Trocar o interesse na etapa 1 depois de salvar as preferências exige um segundo PUT (`/preferences`) com todos os campos, porque `target_genders` só existe ali.
 
 Pendências do cadastro:
@@ -53,6 +55,10 @@ Pendências do cadastro:
 Confirmado para a narrativa (prosa-api main 0b12520, 2026-11-28):
 
 - Capítulos e perguntas: `GET /v1/me/onboarding/questions`. Respostas: `PUT` e `DELETE /v1/me/onboarding/questions/{id}/answer`. Conclusão: `POST /v1/me/onboarding/story/complete`. Formatos, erros, cache e retomada no [ADR 0011](0011-narrativa-do-onboarding.md).
+
+Proposto, sem rota no back-end:
+
+- Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
 
 ## Consequências
 
