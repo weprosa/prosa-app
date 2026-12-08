@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -35,7 +34,7 @@ import {
 } from './onboarding-options';
 import type { GenderIdentity, OnboardingUser } from './onboarding-service';
 import { PREFERENCES_HREF } from './steps';
-import { useSaveProfile } from './use-onboarding';
+import { useCompleteOnboardingStep, useSaveProfile } from './use-onboarding';
 
 const TITLE = 'Seus dados';
 const SUBTITLE =
@@ -82,6 +81,7 @@ export function ProfileStepScreen() {
 
 function ProfileForm({ user }: { user: OnboardingUser }) {
   const saveProfile = useSaveProfile();
+  const completeStep = useCompleteOnboardingStep(PREFERENCES_HREF);
   const submitting = useRef(false);
   const streetRef = useRef<TextFieldRef>(null);
   const neighborhoodRef = useRef<TextFieldRef>(null);
@@ -306,7 +306,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         target_genders: interestToTargetGenders(interest),
       },
       {
-        onSuccess: () => router.push(PREFERENCES_HREF),
+        onSuccess: completeStep,
         onError: (error) => {
           const fieldErrors = apiFieldErrors(error);
           const next: Errors = {};
