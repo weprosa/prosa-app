@@ -16,6 +16,7 @@ import { colors, showToast, ToastHost } from '@/design-system';
 import { onSessionExpired } from '@/lib/api/client';
 import { resetLocationSync } from '@/lib/location-sync';
 import { queryClient } from '@/lib/query-client';
+import { resetSocialStore } from '@/lib/social';
 import { useLocationSyncOnForeground } from '@/lib/use-location-sync';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,6 +42,7 @@ export default function RootLayout() {
   useEffect(() => {
     return onSessionExpired(() => {
       resetLocationSync();
+      resetSocialStore();
       queryClient.clear();
       showToast({
         tone: 'error',
