@@ -8,14 +8,16 @@ export type ScreenProps = {
   children: ReactNode;
   /** Use em telas com formulário: rola e desvia do teclado. */
   scroll?: boolean;
+  /** Desative dentro de abas, cuja barra já reserva a safe area inferior. */
+  bottomInset?: boolean;
 };
 
 /** Moldura de toda tela: fundo, safe area, margem lateral e largura máxima. */
-export function Screen({ children, scroll = false }: ScreenProps) {
+export function Screen({ children, scroll = false, bottomInset = true }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const padding = {
     paddingTop: insets.top + spacing.md,
-    paddingBottom: insets.bottom + spacing.lg,
+    paddingBottom: (bottomInset ? insets.bottom : spacing.none) + spacing.lg,
   };
 
   if (!scroll) {

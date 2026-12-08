@@ -25,7 +25,11 @@ import type {
   RelationshipIntention,
 } from '@/features/onboarding/onboarding-service';
 import { LIFESTYLE_HREF, PROFILE_HREF } from '@/features/onboarding/steps';
-import { useSavePreferences } from '@/features/onboarding/use-onboarding';
+import {
+  useCompleteOnboardingStep,
+  useIsEditingOnboarding,
+  useSavePreferences,
+} from '@/features/onboarding/use-onboarding';
 
 const TITLE = 'O que você busca';
 const SUBTITLE = 'Essas informações funcionam como filtro.';
@@ -41,11 +45,14 @@ export function PreferencesStepScreen() {
 }
 
 function PreferencesData({ user }: { user: OnboardingUser }) {
+  const isEditing = useIsEditingOnboarding();
   const targetGenders = user.preferences.target_genders;
 
   useEffect(() => {
-    if (!targetGenders?.length) router.replace(PROFILE_HREF);
-  }, [targetGenders]);
+    if (!targetGenders?.length) {
+      router.replace(isEditing ? { pathname: PROFILE_HREF, params: { edit: '1' } } : PROFILE_HREF);
+    }
+  }, [isEditing, targetGenders]);
 
   if (!targetGenders?.length) return null;
 
@@ -74,6 +81,10 @@ function PreferencesForm({
   );
   const [errors, setErrors] = useState<Errors>({});
   const savePreferences = useSavePreferences();
+  const completeStep = useCompleteOnboardingStep(LIFESTYLE_HREF, {
+    pathname: LIFESTYLE_HREF,
+    params: { edit: '1' },
+  });
   const submitting = useRef(false);
 
   function submit() {
@@ -94,7 +105,7 @@ function PreferencesForm({
         target_child_situation: childSituation,
       },
       {
-        onSuccess: () => router.push(LIFESTYLE_HREF),
+        onSuccess: completeStep,
         onError: showOnboardingError,
         onSettled: () => {
           submitting.current = false;

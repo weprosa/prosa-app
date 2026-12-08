@@ -5,6 +5,9 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+
+import { paramString } from '@/lib/route-params';
 
 import {
   fetchOnboarding,
@@ -20,6 +23,33 @@ import {
 
 export const onboardingQueryKey = ['me', 'onboarding'] as const;
 export type SaveProfileInput = ProfileInput & { target_genders: GenderIdentity[] };
+
+/**
+ * No primeiro acesso avança; em edição atualiza o perfil e retorna à tela de origem.
+ * `editNextHref` encadeia outra etapa em edição (preferências → estilo de vida) sem empilhar.
+ */
+export function useCompleteOnboardingStep(nextHref: Href, editNextHref?: Href): () => void {
+  const isEditing = useIsEditingOnboarding();
+  const queryClient = useQueryClient();
+
+  return () => {
+    if (isEditing) {
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+      if (editNextHref) router.replace(editNextHref);
+      else if (router.canGoBack()) router.back();
+      else router.replace('/profile');
+      return;
+    }
+
+    router.push(nextHref);
+  };
+}
+
+/** Modo de edição das etapas, aberto pelo Meu perfil com `edit=1`. */
+export function useIsEditingOnboarding(): boolean {
+  const { edit } = useLocalSearchParams<{ edit?: string | string[] }>();
+  return paramString(edit) === '1';
+}
 
 export function useOnboarding(): UseQueryResult<OnboardingUser> {
   return useQuery({

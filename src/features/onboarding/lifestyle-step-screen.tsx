@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,7 +16,7 @@ import type {
   OnboardingPreferences,
 } from '@/features/onboarding/onboarding-service';
 import { STORY_HREF } from '@/features/onboarding/steps';
-import { useSaveLifestyle } from '@/features/onboarding/use-onboarding';
+import { useCompleteOnboardingStep, useSaveLifestyle } from '@/features/onboarding/use-onboarding';
 
 const TITLE = 'Mais um pouco sobre você';
 const SUBTITLE = 'Esses campos são opcionais, mas ajudam no match.';
@@ -42,6 +41,7 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
     preferences.religion_importance,
   );
   const saveLifestyle = useSaveLifestyle();
+  const completeStep = useCompleteOnboardingStep(STORY_HREF);
   const submitting = useRef(false);
 
   function submit() {
@@ -56,7 +56,7 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
         religion_importance: religionImportance,
       },
       {
-        onSuccess: () => router.push(STORY_HREF),
+        onSuccess: completeStep,
         onError: showOnboardingError,
         onSettled: () => {
           submitting.current = false;

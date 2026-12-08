@@ -5,32 +5,35 @@ import { StyleSheet, View } from 'react-native';
 import { Button, IconButton, ProgressSteps, Screen, sizes, spacing, Text } from '@/design-system';
 
 import { stepPosition, type OnboardingStepId } from '../steps';
+import { useIsEditingOnboarding } from '../use-onboarding';
 
 type OnboardingStepProps = {
   step: OnboardingStepId;
   title: string;
   subtitle?: string;
   children: ReactNode;
-  /** Rótulo do botão principal. Padrão: "Continuar". */
+  /** Rótulo do botão principal. Padrão: "Salvar" em edição; "Continuar" no primeiro acesso. */
   actionLabel?: string;
   onContinue: () => void;
   loading?: boolean;
 };
 
-/** Moldura comum a toda etapa do onboarding: voltar, "n de total", progresso, título e botão. */
+/** Moldura das etapas: em edição, oculta o progresso e troca a ação para salvar. */
 export function OnboardingStep({
   step,
   title,
   subtitle,
   children,
-  actionLabel = 'Continuar',
+  actionLabel,
   onContinue,
   loading,
 }: OnboardingStepProps) {
+  const isEditing = useIsEditingOnboarding();
   const { current, total, previous } = stepPosition(step);
-  const showBack = router.canGoBack() || previous !== undefined;
+  const showBack = isEditing || router.canGoBack() || previous !== undefined;
   const goBack = () => {
     if (router.canGoBack()) router.back();
+    else if (isEditing) router.replace('/profile');
     else if (previous) router.replace(previous.href);
   };
 
@@ -42,12 +45,14 @@ export function OnboardingStep({
             <IconButton icon="chevron-back" accessibilityLabel="Voltar" onPress={goBack} />
           ) : null}
         </View>
-        <Text variant="bodySmall" color="textSecondary" style={styles.counter}>
-          {current} de {total}
-        </Text>
+        {!isEditing ? (
+          <Text variant="bodySmall" color="textSecondary" style={styles.counter}>
+            {current} de {total}
+          </Text>
+        ) : null}
         <View style={styles.back} />
       </View>
-      <ProgressSteps current={current} total={total} />
+      {!isEditing ? <ProgressSteps current={current} total={total} /> : null}
 
       <View style={styles.header}>
         <Text variant="title" accessibilityRole="header">
@@ -59,7 +64,11 @@ export function OnboardingStep({
       <View style={styles.body}>{children}</View>
 
       <View style={styles.footer}>
-        <Button label={actionLabel} loading={loading} onPress={onContinue} />
+        <Button
+          label={actionLabel ?? (isEditing ? 'Salvar' : 'Continuar')}
+          loading={loading}
+          onPress={onContinue}
+        />
       </View>
     </Screen>
   );

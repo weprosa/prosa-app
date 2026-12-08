@@ -47,6 +47,11 @@ export const colors = {
   // 6.4:1 sobre green50.
   success: palette.green700,
   successBackground: palette.green50,
+  /** Presença e superfícies de conversa. */
+  online: palette.green700,
+  bubbleIncoming: palette.sand100,
+  bubbleOutgoing: palette.coral600,
+  transparent: 'transparent',
   /** Trilho de barras de progresso e sliders. */
   track: palette.ink100,
   /** Fundo atrás de folhas e modais. */

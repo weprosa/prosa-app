@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Stack, useIsFocused } from 'expo-router';
+import { router, Stack, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 
@@ -28,13 +28,16 @@ export function StoryDoneScreen() {
     return () => subscription.remove();
   }, [isFocused]);
 
-  function completeOnboarding(message = 'A lista de matches chega em breve.') {
-    // TODO: navegar para a futura rota de matches quando ela existir.
-    showToast({
-      tone: 'success',
-      title: 'Seu perfil está pronto',
-      message,
-    });
+  function completeOnboarding(message?: string) {
+    if (message) {
+      showToast({
+        tone: 'success',
+        title: 'Seu perfil está pronto',
+        message,
+      });
+    }
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/home');
   }
 
   async function viewMatches() {
