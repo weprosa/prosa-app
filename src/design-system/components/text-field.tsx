@@ -15,6 +15,10 @@ import { Text } from './text';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   label: string;
+  /** Pílula sem borda para o composer; o padrão preserva os formulários. */
+  variant?: 'default' | 'pill';
+  /** Esconde só o rótulo visual; o campo mantém o nome acessível. */
+  hideLabel?: boolean;
   /** Mensagem de erro do campo. Diz o problema e como resolver. */
   error?: string;
   ref?: Ref<TextFieldRef>;
@@ -42,6 +46,8 @@ export type TextFieldRef = TextInputInstance;
 
 export function TextField({
   label,
+  variant = 'default',
+  hideLabel = false,
   error,
   icon,
   iconAction,
@@ -74,7 +80,8 @@ export function TextField({
         accessibilityLabel={label}
         accessibilityHint={error}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
-        placeholderTextColor={colors.textPlaceholder}
+        placeholderTextColor={variant === 'pill' ? colors.textSecondary : colors.textPlaceholder}
+        underlineColorAndroid={colors.transparent}
         selectionColor={colors.primary}
         cursorColor={colors.primary}
         {...rest}
@@ -94,6 +101,7 @@ export function TextField({
           isPassword && styles.inputWithToggle,
           focused && styles.inputFocused,
           !!error && styles.inputError,
+          variant === 'pill' && styles.inputPill,
         ]}
       />
       {icon && iconAction ? (
@@ -141,7 +149,7 @@ export function TextField({
 
   return (
     <View style={styles.container}>
-      <Text variant="label">{label}</Text>
+      {!hideLabel ? <Text variant="label">{label}</Text> : null}
       {action ? (
         <View style={styles.actionRow}>
           {input}
@@ -198,6 +206,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: typography.body.fontFamily,
     fontSize: typography.body.fontSize,
+  },
+  inputPill: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.pill,
+    borderWidth: spacing.none,
   },
   inputWrap: { justifyContent: 'center' },
   inputWithAction: { flex: 1, minWidth: 0 },

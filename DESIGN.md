@@ -4,7 +4,7 @@ Fonte da verdade no código: `src/design-system/`. Este documento explica as esc
 
 ## Overview
 
-Uma página em branco com uma voz. Fundo branco, texto quase preto, um único coral para a marca e para a ação principal. Títulos serifados (Playfair Display) dão o tom editorial e pessoal; todo o resto é Inter, discreto e legível. Sem sombras, sem gradientes, sem cartões: a hierarquia vem de tamanho, peso e espaço.
+Uma página em branco com uma voz. Fundo branco, texto quase preto, um único coral para a marca e para a ação principal. Títulos serifados (Playfair Display) dão o tom editorial e pessoal; todo o resto é Inter, discreto e legível. A hierarquia vem de tamanho, peso e espaço. Cards de sugestão e ponto de conexão usam a sombra discreta `elevation.card`; o restante continua sem sombras ou gradientes.
 
 Só tema claro no MVP.
 
@@ -12,22 +12,26 @@ Só tema claro no MVP.
 
 Use sempre o papel (`colors.primary`), nunca o hex.
 
-| Papel               | Valor     | Uso                                               |
-| ------------------- | --------- | ------------------------------------------------- |
-| `background`        | `#FFFFFF` | Fundo de toda tela e dos campos                   |
-| `backgroundPressed` | `#F5F5F5` | Botão secundário e ícone pressionados             |
-| `surface`           | `#F4F1EC` | Fundo suave de avisos e do controle segmentado    |
-| `text`              | `#1A1A1A` | Títulos, rótulos, texto digitado                  |
-| `textSecondary`     | `#5C5C5C` | Texto de apoio                                    |
-| `textPlaceholder`   | `#737373` | Placeholder (4.7:1; não clarear)                  |
-| `textOnPrimary`     | `#FFFFFF` | Texto sobre coral                                 |
-| `primary`           | `#D64A4E` | Marca, botão principal, destaque em título grande |
-| `primaryPressed`    | `#C2363C` | Botão principal pressionado                       |
-| `link`              | `#C2363C` | Texto coral pequeno sobre branco (5.4:1)          |
-| `border`            | `#D6D6D6` | Contorno de campos e botões secundários           |
-| `borderFocused`     | `#1A1A1A` | Campo em foco                                     |
-| `divider`           | `#E6E6E6` | Linhas separadoras                                |
-| `danger`            | `#B3261E` | Erro (texto e contorno do campo)                  |
+| Papel               | Valor         | Uso                                                          |
+| ------------------- | ------------- | ------------------------------------------------------------ |
+| `background`        | `#FFFFFF`     | Fundo de toda tela e dos campos                              |
+| `backgroundPressed` | `#F5F5F5`     | Botão secundário e ícone pressionados                        |
+| `surface`           | `#F4F1EC`     | Fundo suave de avisos e do controle segmentado               |
+| `text`              | `#1A1A1A`     | Títulos, rótulos, texto digitado                             |
+| `textSecondary`     | `#5C5C5C`     | Texto de apoio                                               |
+| `textPlaceholder`   | `#737373`     | Placeholder (4.7:1; não clarear)                             |
+| `textOnPrimary`     | `#FFFFFF`     | Texto sobre coral                                            |
+| `primary`           | `#D64A4E`     | Marca, botão principal, destaque em título grande            |
+| `primaryPressed`    | `#C2363C`     | Botão principal pressionado                                  |
+| `link`              | `#C2363C`     | Texto coral pequeno sobre branco (5.4:1)                     |
+| `border`            | `#D6D6D6`     | Contorno de campos e botões secundários                      |
+| `borderFocused`     | `#1A1A1A`     | Campo em foco                                                |
+| `divider`           | `#E6E6E6`     | Linhas separadoras                                           |
+| `danger`            | `#B3261E`     | Erro (texto e contorno do campo)                             |
+| `online`            | `#1E6B3A`     | Indicador de presença (também comunicado em texto acessível) |
+| `bubbleIncoming`    | `#F4F1EC`     | Mensagem recebida, com texto `text`                          |
+| `bubbleOutgoing`    | `#C2363C`     | Mensagem enviada, com texto `textOnPrimary`                  |
+| `transparent`       | `transparent` | Borda inativa que preserva a geometria das abas              |
 
 **Regra do coral.** `primary` (#D64A4E) tem 4.2:1 sobre branco: serve para fundo de botão com texto grande em negrito e para títulos grandes, não para texto pequeno. Texto coral pequeno usa `link`.
 
@@ -46,6 +50,10 @@ Playfair Display (serifada) e Inter (sem serifa), carregadas em `src/app/_layout
 | `title`           | Playfair Regular  | 34 / 42         | Título de tela                       |
 | `wordmark`        | Playfair SemiBold | 30 / 36         | A marca "Prosa"                      |
 | `heading`         | Playfair Regular  | 22 / 30         | Título de capítulo em listas         |
+| `quote`           | Playfair Italic   | 20 / 30         | Citação no ponto de conexão          |
+| `reading`         | Playfair Regular  | 18 / 28         | Texto pessoal de Sobre mim           |
+| `caption`         | Inter Regular     | 12 / 18         | Horas e rótulos da barra de abas     |
+| `badge`           | Inter Bold        | 11 / 16         | Contador curto sobre coral           |
 | `body`            | Inter Regular     | 17 / 26         | Texto corrido e texto de campo       |
 | `bodySmall`       | Inter Regular     | 15 / 22         | Apoio, erro, rodapé                  |
 | `label`           | Inter SemiBold    | 15 / 20         | Rótulo de campo                      |
@@ -54,7 +62,7 @@ Playfair Display (serifada) e Inter (sem serifa), carregadas em `src/app/_layout
 | `button`          | Inter Bold        | 17 / 22         | Botão principal                      |
 | `buttonSecondary` | Inter SemiBold    | 16 / 22         | Botão secundário                     |
 
-**Serifa é voz, não interface.** Playfair só em título e marca. Nada que se toca ou se preenche usa serifa.
+**Serifa é voz, não interface.** Playfair em título, marca, citação e texto pessoal de perfil. Nada que se toca ou se preenche usa serifa.
 
 `eyebrow` usa letras maiúsculas (`textTransform: 'uppercase'`), espaçamento entre letras de 1.2 e cor `link` ao apresentar o nome do capítulo acima da pergunta.
 
@@ -62,6 +70,9 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
 
 ## Layout
 
+- `motion.fast` (180 ms): transição curta dos cards; respeite a preferência de reduzir movimento.
+- `spacing.hairline` (2): respiro fino entre detalhes, exceção à escala de múltiplos de 4.
+- `spacing.none` (0): zera recuos e ancora indicadores sem valor solto.
 - Espaçamento em múltiplos de 4: `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48.
 - Margem lateral de tela: 28 (`spacing.screen`), aplicada por `Screen`.
 - Conteúdo com largura máxima de 480, centralizado em telas largas.
@@ -70,15 +81,34 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
 - Ditado: botão de 72 (`sizes.dictationButton`), ícone de 28 (`sizes.dictationIcon`), halo de 80 (`sizes.dictationHalo`) e área reservada de 112 (`sizes.dictationControl`) para acomodar sua expansão sem deslocar o conteúdo.
 - Sliders: trilho de 4 (`sizes.sliderTrack`) e polegar de 24 (`sizes.sliderThumb`) dentro de um alvo de 48 (`sizes.touchTarget`). O calendário usa ícone de 20 (`sizes.fieldIcon`).
 - Itens de um mesmo grupo ficam a 8–16; grupos diferentes, a 24–32.
+- `sizes.cardPhotoRatio` (1.27): proporção da foto no card de sugestão.
+- `sizes.bubbleMaxWidth` (`'85%'`): largura máxima de balões no chat.
+- Tokens das telas principais (em `sizes`):
+
+  | Token             | Valor | Uso                                           |
+  | ----------------- | ----- | --------------------------------------------- |
+  | `avatarSm`        | 48    | Avatar de chat                                |
+  | `avatarMd`        | 64    | Avatar na lista de conversas                  |
+  | `avatarLg`        | 120   | Avatar de perfil                              |
+  | `icon`            | 24    | Ícone de IconButton                           |
+  | `iconSmall`       | 18    | Ícones de tags, abas e ações de seção         |
+  | `badge`           | 20    | Diâmetro mínimo do contador                   |
+  | `badgeDot`        | 8     | Ponto de novidade ou de conexão               |
+  | `onlineIndicator` | 12    | Ponto de presença, com borda branca           |
+  | `photoBlur`       | 24    | `blurRadius` de Avatar/Photo quando `blurred` |
+
 - Uma coluna. A ação principal fica onde o polegar alcança; o link de alternância ("Já tem conta?") fica no pé.
 
 ## Elevation & Depth
 
-Não há sombra nem elevação. Separação é feita por espaço, contorno de 1px ou linha divisória. Se algo parecer precisar de sombra, revise a hierarquia antes.
+Separação por espaço, contorno ou linha divisória continua sendo o padrão. `elevation.card` é a exceção dos cards de sugestão e ponto de conexão das telas principais: `shadowColor: colors.text`, deslocamento 0/4, opacidade 0.08, raio 16 no iOS e `elevation: 3` no Android. O componente `ConnectionPoint` não aplica a sombra: o contêiner da tela decide quando usar o card.
 
 ## Shapes
 
 - Botões: pílula (`radii.pill`).
+- `radii.none` (0): fotos sem arredondamento, como na grade.
+- `radii.card` (24): fotos e cards das telas principais.
+- `radii.bubble` (20): balões de mensagens.
 - Campos: cantos de 14 (`radii.field`).
 - Contornos de 1px. O sublinhado de link tem 1.5px, feito com borda para ter respiro do texto.
 - Novos controles usam `borderWidths.default` (1) no campo e `borderWidths.emphasis` (2) no polegar do slider.
@@ -89,7 +119,11 @@ Todos em `src/design-system/components/`, importados de `@/design-system`.
 
 ### Screen
 
-Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll` para telas com formulário (rola e desvia do teclado).
+Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll` para telas com formulário (rola e desvia do teclado). `bottomInset?: boolean` (padrão `true`); use `bottomInset={false}` dentro das abas, pois a barra já reserva a safe area inferior. O respiro `spacing.lg` é mantido em ambos os modos, inclusive com `scroll`.
+
+### LocationLabel
+
+`LocationLabel({ city }: LocationLabelProps)`, com `city?: string | null`: linha centralizada de ícone `location-outline` (`sizes.iconSmall`) e cidade em `colors.textSecondary`, com `spacing.xxs`. Texto pode quebrar linha e encolher; ícone é decorativo. Sem cidade ou só espaços, não renderiza nada. Reutilize no card de sugestão e no cabeçalho do perfil.
 
 ### Text
 
@@ -103,7 +137,9 @@ Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll
 - `secondary`: fundo branco, contorno, texto escuro. Para alternativas (login social).
 - Estados: pressionado (tom mais escuro / cinza claro), `disabled` (opacidade 45%), `loading` (indicador no lugar do texto, bloqueia toque).
 
-`IconButton`: ícone (Ionicons) em área de toque de 48. `accessibilityLabel` obrigatório.
+`ButtonProps` mantém `label: string`, `variant?: 'primary' | 'secondary'`, `loading?: boolean` e props de Pressable exceto `children`/`style`. Novas props: `icon?: ComponentProps<typeof Ionicons>['name']`, à esquerda com `sizes.fieldIcon` e `spacing.xs`; `size?: 'md' | 'sm'`, padrão `md`. `md` preserva altura mínima 56 e recuo horizontal `spacing.lg`; `sm` usa alvo mínimo 48 e recuo `spacing.md`. Loading substitui ícone e texto por indicador; nenhum padrão anterior muda.
+
+`IconButtonProps`: `icon` (nome Ionicons), `accessibilityLabel: string` obrigatório e props de Pressable exceto `children`/`style`. Novas props: `variant?: 'plain' | 'surface'` (padrão `plain`, aparência anterior) e `badge?: number`. `surface` usa círculo `colors.surface`; pressionado usa `backgroundPressed`. Ícone `sizes.icon` em alvo `sizes.touchTarget`. O contador fica no canto superior direito, com o rótulo acessível incluindo a contagem; zero, negativo ou não finito não aparece.
 
 ### DictationButton
 
@@ -117,7 +153,9 @@ Controle circular de ditado, independente da gravação. Props: `listening`, `bu
 
 ### Inputs / Fields
 
-`TextField`: rótulo sempre visível acima do campo (placeholder é exemplo, não rótulo), altura mínima 52.
+`TextField`: rótulo visível acima do campo por padrão (placeholder é exemplo, não rótulo), altura mínima 52.
+
+- `variant?: 'default' | 'pill'` (padrão `default`) e `hideLabel?: boolean` (padrão `false`) são opcionais. No composer use `<TextField label="Mensagem" placeholder="Mensagem..." variant="pill" hideLabel multiline />`: fundo `colors.surface`, placeholder em `colors.textSecondary` (contraste acima de 4.5:1), raio `radii.pill`, sem borda mesmo em foco e suporte às props de várias linhas do TextInput. `label` continua obrigatório e é o `accessibilityLabel` quando o rótulo visual está oculto; erros continuam visíveis abaixo. O restante dos formulários preserva a aparência atual.
 
 - Estados: padrão (contorno cinza), foco (contorno escuro), erro (contorno e mensagem em `danger` logo abaixo).
 - Mensagem de erro diz o problema e o que fazer: "Use pelo menos 8 caracteres."
@@ -179,7 +217,7 @@ Barra segmentada de fluxos em etapas (onboarding). Segmentos feitos em `primary`
 
 ### Toast
 
-Aviso passageiro no topo (`showToast({ tone, title, message })`, 4 s, toque fecha). `success` ou `error` (erro que não é de campo). `<ToastHost />` fica na raiz.
+Aviso passageiro no topo (`showToast({ tone, title, message })`, 4 s, toque fecha). `tone?: 'success' | 'error' | 'info'` (padrão `success`). Use `error` para erro que não é de campo e `info` para avisos neutros como recursos que chegam em breve. `info` usa `information-circle-outline`, texto e ícone em `colors.textSecondary` sobre `colors.surface` (aproximadamente 6:1, acima de 4.5:1). `<ToastHost />` fica na raiz.
 
 TextField aceita `icon` (Ionicons) decorativo à esquerda. Com `secureTextEntry`, mostra sozinho o botão de olho para mostrar/ocultar a senha.
 
@@ -209,11 +247,56 @@ Fundo `surface`, cantos `radii.field`, margem interna `spacing.md`. Ícone decor
 
 ### TextButton
 
-Botão de texto sem sublinhado. Props: `label`, `tone` e props de Pressable, exceto `children` e `style`.
+Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'muted'` e props de Pressable, exceto `children` e `style`. Também aceita `icon?: ComponentProps<typeof Ionicons>['name']` e `color?: 'text' | 'link'` (padrão `text`), preservando os usos anteriores. O ícone decorativo usa `sizes.iconSmall` e `spacing.xs`; `muted` mantém a precedência de `textSecondary`.
 
 - `default`: texto `label` em `text`.
 - `muted`: texto `bodySmall` em `textSecondary`, para ações discretas.
 - Conteúdo centralizado, altura mínima `sizes.touchTarget` (48), margem interna horizontal e `hitSlop` de `spacing.xs`. Ao pressionar, opacidade de 0.6. Leitor de tela recebe o papel `button`.
+
+### Avatar
+
+`AvatarProps`: `name: string`, `uri?: string | null`, `size?: 'sm' | 'md' | 'lg'` (padrão `md`), `ring?: boolean`, `blurred?: boolean`, `online?: boolean`, `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`. Os booleanos começam em `false`.
+
+- Círculo com diâmetro externo `sizes.avatarSm/Md/Lg` (48/64/120). `ring` acrescenta contorno coral de `borderWidths.emphasis` com respiro branco de `spacing.xxs`, dentro desse diâmetro.
+- Reutiliza `Photo`, com `expo-image`. Sem URL ou com falha de carga, fundo `surface` e inicial do nome; nome vazio usa `person-outline`. Não cria fotos.
+- `blurred` passa `sizes.photoBlur` ao `blurRadius`. `online` acrescenta ponto `colors.online`, de `sizes.onlineIndicator`, com borda branca e posição no canto inferior direito. O estado também aparece no rótulo acessível padrão (`nome, online`).
+- O desfoque no cliente é apresentação: a proteção da imagem anterior ao match depende do servidor, conforme ADR 0016.
+
+### Photo
+
+`PhotoProps`: `name: string`, `uri?: string | null`, `blurred?: boolean` (padrão `false`), `aspectRatio?: number` (padrão 1), `radius?: 'none' | 'card'` (padrão `card`), `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`.
+
+Retângulo com `contentFit="cover"`, overflow recortado e raio por token. Placeholder neutro igual ao Avatar; falha de carga também volta ao placeholder. `recyclingKey` distingue URL e desfoque ao reciclar itens. Rótulo padrão informa a pessoa e se a foto está desfocada. Defina a largura por `style` ou pelo contêiner; a proporção define a altura.
+
+### Badge
+
+`BadgeProps`: `count?: number` (padrão 0), `dot?: boolean` (padrão `false`) e `accessibilityLabel?: string`.
+
+Fundo coral escuro `link` (contraste acima de 4.5:1), raio pílula e texto `badge` em `textOnPrimary`. Contagem inteira de 1 a 99; acima disso, “99+”. Zero, negativos ou valores não finitos não renderizam contador. `dot` tem precedência e mostra só o ponto `sizes.badgeDot` em `primary`. Número usa mínimo `sizes.badge`, cresce horizontalmente e acompanha a escala de texto. O rótulo acessível preserva o número completo; pontos usados como decoração devem ser escondidos do leitor pelo contêiner.
+
+### ConnectionPoint
+
+`ConnectionPointProps`: `text: string` (sem aspas externas). Eyebrow “Ponto de conexão” em `link`, com `Badge dot` decorativo e `spacing.xs`, seguido de citação com aspas curvas em `quote`. O contêiner consumidor aplica padding, borda e `elevation.card` quando necessário.
+
+### Tag
+
+`TagProps`: `label: string` e `icon: ComponentProps<typeof Ionicons>['name']`. Metadado sem interação: pílula em `surface`, ícone decorativo `sizes.iconSmall` em `link`, texto `bodySmall`, recuos `spacing.sm/xs` e gap `spacing.xs`. Rótulos podem quebrar para preservar texto ampliado. Não tem alvo de toque porque não é um controle.
+
+### TagList
+
+`TagListItem = TagProps & { type: string }`; `TagListProps = { items: readonly TagListItem[] }`. Grupo pequeno de tags com quebra de linha e gap `spacing.xs`; `type` identifica cada atributo de forma estável. Aceita os `Basic[]` de `@/lib/social` diretamente, sem dependência do design system nessa biblioteca.
+
+### UnderlineTabs
+
+`UnderlineTabOption<T extends string> = { value: T; label: string; icon: ComponentProps<typeof Ionicons>['name'] }`. `UnderlineTabsProps<T>`: `options: readonly UnderlineTabOption<T>[]`, `value: T`, `onChange: (value: T) => void` e `accessibilityLabel: string` obrigatório.
+
+Abas de largura igual e altura mínima `sizes.touchTarget`, com ícone `sizes.iconSmall`, texto `label`, gap `spacing.xs` e recuos `spacing.xs/sm`. Ativa: texto/ícone em `text`, sublinhado `primary` com `borderWidths.emphasis`; inativa: `textSecondary`, borda transparente. Divisor inferior `divider`; pressionado `backgroundPressed`. Expõe papéis `tablist`/`tab` e estado `selected`. Para Fotos/Informações, use `grid-outline`/`reorder-three-outline`.
+
+### SectionHeader
+
+`SectionHeaderProps`: `title: string` e `action?: { label?: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean }`.
+
+Eyebrow em `textSecondary`, com papel de título e espaço flexível para a ação à direita. Ação opcional reutiliza `TextButton` com lápis `pencil-outline` e cor `link`; rótulo padrão “Editar”. O rótulo acessível padrão inclui o nome da seção. Alvo mínimo de 48 preservado pelo TextButton; gap `spacing.xs`.
 
 ## Do's and Don'ts
 
@@ -222,12 +305,16 @@ Botão de texto sem sublinhado. Props: `label`, `tone` e props de Pressable, exc
 - Monte telas só com `@/design-system`. Faltou algo, adicione lá e documente aqui.
 - Escreva o texto de interface em português do Brasil, com "você".
 - Verifique contraste (4.5:1 texto, 3:1 texto grande) ao criar qualquer papel de cor.
-- Mantenha rótulo visível acima de todo campo.
+- Mantenha rótulo visível acima dos campos de formulário; só o composer usa `hideLabel` com nome acessível.
 
 ### Don't:
 
 - Não use hex, tamanho de fonte ou espaçamento numérico direto em telas.
 - Não use coral para texto pequeno (`primary`), nem mais de um botão principal por tela.
-- Não adicione sombra, gradiente, cartão ou efeito de vidro.
+- Use sombra e card apenas nos locais documentados das telas principais; não adicione gradiente ou efeito de vidro.
 - Não use `fontWeight`/`fontStyle` com as fontes do app.
-- Não mostre foto de outra pessoa antes do match.
+- Antes do match, só apresente foto desfocada conforme ADR 0016; a API deve garantir que a imagem nítida não chegue ao cliente.
+
+### IconButton: envio no chat
+
+A variante adicional `primary` preserva as variantes `plain` e `surface` e as assinaturas anteriores. Usa círculo de `sizes.touchTarget`, fundo `colors.primary`, ícone em `colors.textOnPrimary` e `colors.primaryPressed` ao pressionar. `disabled` mantém o alvo de 48pt, impede interação e reduz a opacidade para 0.45 em todas as variantes. No chat, usa `arrow-forward` e rótulo acessível “Enviar mensagem”.

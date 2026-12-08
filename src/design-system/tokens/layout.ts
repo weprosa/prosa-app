@@ -1,5 +1,8 @@
 /** Escala de espaçamento em múltiplos de 4. Não use números soltos em telas. */
 export const spacing = {
+  none: 0,
+  /** Respiro fino para detalhes que não precisam de 4pt. */
+  hairline: 2,
   xxs: 4,
   xs: 8,
   sm: 12,
@@ -12,6 +15,9 @@ export const spacing = {
 } as const;
 
 export const radii = {
+  none: 0,
+  card: 24,
+  bubble: 20,
   field: 14,
   pill: 999,
   sheet: 24,
@@ -23,6 +29,17 @@ export const borderWidths = {
 } as const;
 
 export const sizes = {
+  cardPhotoRatio: 1.27,
+  bubbleMaxWidth: '85%',
+  avatarSm: 48,
+  avatarMd: 64,
+  avatarLg: 120,
+  icon: 24,
+  iconSmall: 18,
+  badge: 20,
+  badgeDot: 8,
+  onlineIndicator: 12,
+  photoBlur: 24,
   /** Altura mínima de botões. */
   button: 56,
   /** Altura mínima de campos de texto. */

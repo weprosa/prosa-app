@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, sizes, spacing } from '../tokens';
 import { Text } from './text';
 
-export type ToastTone = 'success' | 'error';
+export type ToastTone = 'success' | 'error' | 'info';
 export type ToastInput = { title: string; message?: string; tone?: ToastTone };
 type ToastItem = ToastInput & { id: number };
 
@@ -39,6 +39,7 @@ export function showToast(toast: ToastInput) {
 
 const TONES = {
   success: { icon: 'checkmark-circle', color: 'success', background: colors.successBackground },
+  info: { icon: 'information-circle-outline', color: 'textSecondary', background: colors.surface },
   error: { icon: 'alert-circle', color: 'danger', background: colors.dangerBackground },
 } as const;
 
