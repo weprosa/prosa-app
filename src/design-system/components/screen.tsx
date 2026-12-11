@@ -28,10 +28,15 @@ export function Screen({ children, scroll = false, bottomInset = true }: ScreenP
     );
   }
 
+  // A safe area de cima fica fora da rolagem: o conteúdo rolado é cortado abaixo da barra
+  // de status, em vez de passar por baixo dos ícones do sistema (Android de ponta a ponta).
   return (
-    <KeyboardAvoidingView style={styles.root} behavior="padding">
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, padding]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: spacing.md, paddingBottom: padding.paddingBottom },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

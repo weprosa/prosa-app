@@ -4,6 +4,7 @@ import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radii, sizes, spacing } from '../tokens';
+import { Appear } from './motion-primitives';
 import { Text } from './text';
 
 export type SelectOption<T extends string | number> = { value: T; label: string };
@@ -53,9 +54,11 @@ export function SelectField<T extends string | number>({
         <Ionicons name="chevron-down" size={20} color={colors.text} />
       </Pressable>
       {error ? (
-        <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <Appear>
+          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </Appear>
       ) : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>

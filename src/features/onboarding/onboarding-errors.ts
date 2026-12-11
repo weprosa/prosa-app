@@ -1,11 +1,14 @@
 import { showToast } from '@/design-system';
 import { ApiError, NetworkError } from '@/lib/api/client';
+import { UserFacingError } from '@/lib/photos/types';
 
 /**
  * Mensagem de erro ao salvar uma etapa. O 422 do back-end traz mensagens por campo
- * em português, que podem ser mostradas como vieram.
+ * em português, que podem ser mostradas como vieram. Mensagens locais precisam do
+ * marcador UserFacingError; um Error comum pode conter detalhes técnicos.
  */
 export function onboardingErrorMessage(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message;
   if (error instanceof NetworkError) {
     return 'Não foi possível conectar. Confira sua internet e tente de novo.';
   }

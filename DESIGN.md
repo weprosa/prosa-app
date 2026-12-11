@@ -12,32 +12,40 @@ Só tema claro no MVP.
 
 Use sempre o papel (`colors.primary`), nunca o hex.
 
-| Papel               | Valor         | Uso                                                          |
-| ------------------- | ------------- | ------------------------------------------------------------ |
-| `background`        | `#FFFFFF`     | Fundo de toda tela e dos campos                              |
-| `backgroundPressed` | `#F5F5F5`     | Botão secundário e ícone pressionados                        |
-| `surface`           | `#F4F1EC`     | Fundo suave de avisos e do controle segmentado               |
-| `text`              | `#1A1A1A`     | Títulos, rótulos, texto digitado                             |
-| `textSecondary`     | `#5C5C5C`     | Texto de apoio                                               |
-| `textPlaceholder`   | `#737373`     | Placeholder (4.7:1; não clarear)                             |
-| `textOnPrimary`     | `#FFFFFF`     | Texto sobre coral                                            |
-| `primary`           | `#D64A4E`     | Marca, botão principal, destaque em título grande            |
-| `primaryPressed`    | `#C2363C`     | Botão principal pressionado                                  |
-| `link`              | `#C2363C`     | Texto coral pequeno sobre branco (5.4:1)                     |
-| `border`            | `#D6D6D6`     | Contorno de campos e botões secundários                      |
-| `borderFocused`     | `#1A1A1A`     | Campo em foco                                                |
-| `divider`           | `#E6E6E6`     | Linhas separadoras                                           |
-| `danger`            | `#B3261E`     | Erro (texto e contorno do campo)                             |
-| `online`            | `#1E6B3A`     | Indicador de presença (também comunicado em texto acessível) |
-| `bubbleIncoming`    | `#F4F1EC`     | Mensagem recebida, com texto `text`                          |
-| `bubbleOutgoing`    | `#C2363C`     | Mensagem enviada, com texto `textOnPrimary`                  |
-| `transparent`       | `transparent` | Borda inativa que preserva a geometria das abas              |
+| Papel                | Valor                    | Uso                                                          |
+| -------------------- | ------------------------ | ------------------------------------------------------------ |
+| `background`         | `#FFFFFF`                | Fundo de toda tela e dos campos                              |
+| `backgroundPressed`  | `#F5F5F5`                | Botão secundário e ícone pressionados                        |
+| `surface`            | `#F4F1EC`                | Fundo suave de avisos e do controle segmentado               |
+| `surfaceInverse`     | `#1A1A1A`                | Prévia de perfil com fotos privadas                          |
+| `textOnInverse`      | `#FFFFFF`                | Texto e ícones sobre superfície inversa ou scrim             |
+| `scrim`              | `rgba(26, 26, 26, 0.64)` | Botão de remoção, selo e upload sobre fotos                  |
+| `disabledBackground` | `#E6E6E6`                | Fundo e contorno do Button desabilitado                      |
+| `textDisabled`       | `#5C5C5C`                | Texto, ícone e indicador do Button desabilitado              |
+| `text`               | `#1A1A1A`                | Títulos, rótulos, texto digitado                             |
+| `textSecondary`      | `#5C5C5C`                | Texto de apoio                                               |
+| `textPlaceholder`    | `#737373`                | Placeholder (4.7:1; não clarear)                             |
+| `textOnPrimary`      | `#FFFFFF`                | Texto sobre coral                                            |
+| `primary`            | `#D64A4E`                | Marca, botão principal, destaque em título grande            |
+| `primarySoft`        | `#FFF1F1`                | Fundo do ChoiceCard selecionado                              |
+| `primaryPressed`     | `#C2363C`                | Botão principal pressionado                                  |
+| `link`               | `#C2363C`                | Texto coral pequeno sobre branco (5.4:1)                     |
+| `border`             | `#D6D6D6`                | Contorno de campos e botões secundários                      |
+| `borderFocused`      | `#1A1A1A`                | Campo em foco                                                |
+| `divider`            | `#E6E6E6`                | Linhas separadoras                                           |
+| `danger`             | `#B3261E`                | Erro (texto e contorno do campo)                             |
+| `online`             | `#1E6B3A`                | Indicador de presença (também comunicado em texto acessível) |
+| `bubbleIncoming`     | `#F4F1EC`                | Mensagem recebida, com texto `text`                          |
+| `bubbleOutgoing`     | `#C2363C`                | Mensagem enviada, com texto `textOnPrimary`                  |
+| `transparent`        | `transparent`            | Borda inativa que preserva a geometria das abas              |
 
 **Regra do coral.** `primary` (#D64A4E) tem 4.2:1 sobre branco: serve para fundo de botão com texto grande em negrito e para títulos grandes, não para texto pequeno. Texto coral pequeno usa `link`.
 
 **Uma ação coral por tela.** O botão principal é o único bloco coral. O resto das ações é secundário ou link.
 
 `surface` é um branco quente da paleta (`sand100`). Texto `textSecondary` sobre esse fundo mantém contraste de aproximadamente 6:1, acima do mínimo de 4.5:1.
+
+`primarySoft` vem de `coral50`; usa texto `text` e `textSecondary` (contraste acima de 6:1). `surfaceInverse` e `textOnInverse` reaproveitam `ink900` e `white` (17.4:1). `scrim` garante branco com pelo menos 5.2:1 mesmo sobre uma foto branca; não reduza a opacidade do selo. `disabledBackground` e `textDisabled` reaproveitam `ink100` e `ink600` (5.4:1), sem reduzir a opacidade do botão inteiro.
 
 ## Typography
 
@@ -70,7 +78,7 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
 
 ## Layout
 
-- `motion.fast` (180 ms): transição curta dos cards; respeite a preferência de reduzir movimento.
+- Durações e curvas de animação: veja [Motion](#motion).
 - `spacing.hairline` (2): respiro fino entre detalhes, exceção à escala de múltiplos de 4.
 - `spacing.none` (0): zera recuos e ancora indicadores sem valor solto.
 - Espaçamento em múltiplos de 4: `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48.
@@ -79,9 +87,11 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
 - Campo de várias linhas: altura mínima de 160 (`sizes.textArea`); pode crescer com o conteúdo ou ocupar a altura livre com `fill`.
 - Campos lado a lado: largura de referência de 140 (`sizes.fieldMinWidth`) em `flexBasis` a 1x, multiplicada pela escala de fonte até `MAX_FONT_SCALE`, com `flexGrow` para dividir o espaço e `flexWrap` na linha para empilhar quando não couberem. Nascimento e Cidade cabem juntos em 393 pt com a fonte padrão e empilham com fontes grandes.
 - Ditado: botão de 72 (`sizes.dictationButton`), ícone de 28 (`sizes.dictationIcon`), halo de 80 (`sizes.dictationHalo`) e área reservada de 112 (`sizes.dictationControl`) para acomodar sua expansão sem deslocar o conteúdo.
+- Barra de etapas: trechos de 4 de altura (`sizes.progressSegment`).
 - Sliders: trilho de 4 (`sizes.sliderTrack`) e polegar de 24 (`sizes.sliderThumb`) dentro de um alvo de 48 (`sizes.touchTarget`). O calendário usa ícone de 20 (`sizes.fieldIcon`).
 - Itens de um mesmo grupo ficam a 8–16; grupos diferentes, a 24–32.
 - `sizes.cardPhotoRatio` (1.27): proporção da foto no card de sugestão.
+- `sizes.photoSlotRatio` (0.75): proporção retrato 3:4 do PhotoSlot. `sizes.photoRemoveButton` (24) é o diâmetro visual do círculo de remoção; seu Pressable tem `sizes.touchTarget` (48) e `hitSlop` de `spacing.xs`. `sizes.choiceIndicator` (20) é o rádio do ChoiceCard.
 - `sizes.bubbleMaxWidth` (`'85%'`): largura máxima de balões no chat.
 - Tokens das telas principais (em `sizes`):
 
@@ -98,6 +108,46 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
   | `photoBlur`       | 24    | `blurRadius` de Avatar/Photo quando `blurred` |
 
 - Uma coluna. A ação principal fica onde o polegar alcança; o link de alternância ("Já tem conta?") fica no pé.
+
+## Motion
+
+Movimento confirma o que a pessoa fez; não decora. Tokens em `tokens/motion.ts`, exportados como `motion` de `@/design-system`. Regras do ADR 0007: Reanimated na thread de UI, animando só `transform` e `opacity`; troca de cor de borda ou fundo é feita com uma camada do estado ativo por cima da base, trocada por opacidade.
+
+Durações:
+
+- `motion.instant` (100 ms): resposta ao pressionar (entrada do toque).
+- `motion.fast` (180 ms): troca de estado pequena: seleção, foco, habilitar, soltar o toque, cards.
+- `motion.base` (240 ms): algo que aparece: foto adicionada, mensagem de erro.
+- `motion.slow` (320 ms): progresso que avança (ProgressSteps). Nenhuma resposta a toque passa disso.
+
+Curvas e valores:
+
+- `motion.easing.standard` (`bezier(0.2, 0, 0, 1)`): padrão para trocas de estado.
+- `motion.easing.emphasized` (`bezier(0.05, 0.7, 0.1, 1)`): entradas e progresso; desacelera mais no fim.
+- `motion.pressScale`: escala ao pressionar, mais sutil quanto maior o alvo: `card` 0.98, `control` 0.97, `icon` 0.9.
+- `motion.pressOpacity` (0.8): feedback de toque no lugar da escala quando reduzir movimento está ligado.
+- `motion.enterScale` (0.96): escala inicial de elemento que entra (foto).
+
+Regras:
+
+- **Reduzir movimento:** toda animação usa `ReduceMotion.System`, que leva direto ao estado final. A escala de pressionar vira opacidade (`pressOpacity`), exceto no Button, cujo fundo pressionado já basta.
+- **Sem animar na montagem** o que já estava na tela; anime mudanças. Exceções: o trecho atual do ProgressSteps (cada etapa é uma tela nova) e as mensagens de erro, que entram por fade.
+- **Entrada como layout animation quando der:** o estado de repouso fica no estilo estático e a animação só passa por cima (`entering`). Se ela não rodar, o elemento aparece no estado certo, nunca vazio (ex.: ProgressSteps).
+- Sem saída animada: o que some, some na hora (remover foto, erro corrigido).
+- **Nada bloqueia o toque:** nenhuma animação de componente desabilita o controle enquanto roda; "Continuar" responde no primeiro quadro.
+- Peças internas em `components/motion-primitives.tsx` (`usePressFeedback`, `useTransition`, `Appear`, `StateLayer`, `timing`); não são exportadas para as telas. Em tela, use `motion.*` com as animações do Reanimated (ex.: `FadeIn.duration(motion.fast).reduceMotion(ReduceMotion.System)`).
+
+Onde cada animação acontece (pressionar entra em `instant` e solta em `fast`, curva `standard`):
+
+- **Button:** pressionar escala para `pressScale.control`; com reduzir movimento, só o fundo pressionado responde. Entre `disabled` e habilitado, duas camadas completas (fundo e conteúdo) trocam por opacidade em `fast`: o texto muda de cor junto com o fundo, sem quadro de texto branco sobre cinza.
+- **ChipGroup:** pressionar escala para `pressScale.control`.
+- **ChoiceCard:** pressionar escala para `pressScale.card`. Ao selecionar, a camada de contorno `primary` e fundo `primarySoft` aparece em `fast`; o preenchimento do rádio, com o check, vai de opacidade 0 e escala 0.6 a 1 no mesmo tempo.
+- **PhotoSlot:** foto nova entra com opacidade e escala `enterScale` → 1 em `base`, `emphasized`, dentro do espaço e sobre o fundo `surface` (a que já estava ao montar não anima; `animateIn` força a entrada). `busy` faz o scrim aparecer em `fast`. Pressionar o espaço vazio escala para `pressScale.card`; pressionar remover escala o círculo para `pressScale.icon`.
+- **Grade de fotos (onboarding):** ao remover, a foto some na hora e as seguintes deslizam para a vaga (`LinearTransition`, `fast`); o espaço vazio que surge no fim entra por fade em `fast`.
+- **ProgressSteps:** o trecho da etapa atual entra com `scaleX` de 0 a 1 (`Keyframe` do Reanimated), origem à esquerda, em `slow`, `emphasized`, ao montar e quando um trecho passa a ficar cheio.
+- **Transição entre etapas do onboarding:** empurrão lateral nativo da pilha, registrado no layout raiz (`features/onboarding/components/step-transition.ts`): iOS `simple_push` em `fast`, Android `ios_from_right` (200 ms do sistema). `replace` também empurra (é avanço). Com reduzir movimento, `fade`. O conteúdo da etapa não anima por cima do empurrão. Opção de transição dentro da tela (`<Stack.Screen options>`) chega tarde para a entrada; configure na pilha.
+- **TextField e DateField:** foco (ou seletor aberto) faz o contorno `borderFocused` aparecer em `fast`. Com erro, vale o contorno `danger`, sem animação.
+- **TextField, SelectField, DateField e ChipGroup:** a mensagem de erro entra por opacidade em `base`. O espaço dela ainda abre na hora.
 
 ## Elevation & Depth
 
@@ -119,11 +169,11 @@ Todos em `src/design-system/components/`, importados de `@/design-system`.
 
 ### Screen
 
-Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll` para telas com formulário (rola e desvia do teclado). `bottomInset?: boolean` (padrão `true`); use `bottomInset={false}` dentro das abas, pois a barra já reserva a safe area inferior. O respiro `spacing.lg` é mantido em ambos os modos, inclusive com `scroll`.
+Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll` para telas com formulário (rola e desvia do teclado); nele, a safe area de cima fica fora da rolagem, então o conteúdo rolado é cortado abaixo da barra de status em vez de passar sob os ícones do sistema. `bottomInset?: boolean` (padrão `true`); use `bottomInset={false}` dentro das abas, pois a barra já reserva a safe area inferior. O respiro `spacing.lg` é mantido em ambos os modos, inclusive com `scroll`.
 
 ### LocationLabel
 
-`LocationLabel({ city }: LocationLabelProps)`, com `city?: string | null`: linha centralizada de ícone `location-outline` (`sizes.iconSmall`) e cidade em `colors.textSecondary`, com `spacing.xxs`. Texto pode quebrar linha e encolher; ícone é decorativo. Sem cidade ou só espaços, não renderiza nada. Reutilize no card de sugestão e no cabeçalho do perfil.
+`LocationLabel({ city }: LocationLabelProps)`, com `city?: string | null`: linha centralizada de ícone `location-outline` (`sizes.iconSmall`) e cidade em `colors.textSecondary`, com `spacing.xxs`. Texto pode quebrar linha e encolher; ícone é decorativo. Sem cidade ou só espaços, não renderiza nada. Reutilize no card de sugestão e no cabeçalho do perfil. `tone="inverse"` troca ícone e texto para `textOnInverse`, usa a variante `caption` em uma linha e serve para legenda sobre foto ou `surfaceInverse` (prévia do cartão no onboarding). `align="start"` alinha à esquerda.
 
 ### Text
 
@@ -135,7 +185,8 @@ Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll
 
 - `primary`: fundo coral, texto branco em negrito. Uma por tela.
 - `secondary`: fundo branco, contorno, texto escuro. Para alternativas (login social).
-- Estados: pressionado (tom mais escuro / cinza claro), `disabled` (opacidade 45%), `loading` (indicador no lugar do texto, bloqueia toque).
+- Estados: pressionado (tom mais escuro / cinza claro), `disabled` (fundo e contorno `disabledBackground`, texto e ícone `textDisabled`, sem reduzir opacidade, sombra ou feedback de pressão), `loading` (indicador no lugar do texto, bloqueia toque). Se `disabled` e `loading` forem usados juntos, o indicador também usa `textDisabled`.
+- Movimento: pressionar escala para `motion.pressScale.control` (0.97); a troca entre `disabled` e habilitado faz fade entre fundo e conteúdo em `motion.fast`. O botão fica dentro de um invólucro animado; a largura e o layout continuam os mesmos.
 
 `ButtonProps` mantém `label: string`, `variant?: 'primary' | 'secondary'`, `loading?: boolean` e props de Pressable exceto `children`/`style`. Novas props: `icon?: ComponentProps<typeof Ionicons>['name']`, à esquerda com `sizes.fieldIcon` e `spacing.xs`; `size?: 'md' | 'sm'`, padrão `md`. `md` preserva altura mínima 56 e recuo horizontal `spacing.lg`; `sm` usa alvo mínimo 48 e recuo `spacing.md`. Loading substitui ícone e texto por indicador; nenhum padrão anterior muda.
 
@@ -157,11 +208,12 @@ Controle circular de ditado, independente da gravação. Props: `listening`, `bu
 
 - `variant?: 'default' | 'pill'` (padrão `default`) e `hideLabel?: boolean` (padrão `false`) são opcionais. No composer use `<TextField label="Mensagem" placeholder="Mensagem..." variant="pill" hideLabel multiline />`: fundo `colors.surface`, placeholder em `colors.textSecondary` (contraste acima de 4.5:1), raio `radii.pill`, sem borda mesmo em foco e suporte às props de várias linhas do TextInput. `label` continua obrigatório e é o `accessibilityLabel` quando o rótulo visual está oculto; erros continuam visíveis abaixo. O restante dos formulários preserva a aparência atual.
 
-- Estados: padrão (contorno cinza), foco (contorno escuro), erro (contorno e mensagem em `danger` logo abaixo).
+- Estados: padrão (contorno cinza), foco (contorno escuro, com fade em `motion.fast`), erro (contorno e mensagem em `danger` logo abaixo; a mensagem entra por fade).
 - Mensagem de erro diz o problema e o que fazer: "Use pelo menos 8 caracteres."
 - Validação acontece ao enviar. Preencha sempre `autoComplete`, `textContentType`, `keyboardType` e `returnKeyType`, e encadeie o foco para o campo seguinte.
 - `iconAction` opcional torna o `icon` à esquerda tocável: recebe `onPress`, `accessibilityLabel` obrigatório, `disabled` e `busy`. Tem alvo de `sizes.touchTarget` (48), fundo `backgroundPressed` ao pressionar e indicador de atividade em `busy`, que também bloqueia novos toques. Sem `iconAction`, o ícone permanece decorativo e o comportamento anterior é preservado.
 - `action` opcional adiciona um botão independente de `icon`/`iconAction`, fora da caixa, à direita: recebe `icon` (nome Ionicons), `accessibilityLabel` obrigatório, `onPress`, `disabled` e `busy`. Campo e botão ficam em linha com `spacing.xs` entre eles; o rótulo fica acima e o erro abaixo do conjunto. Sem `action`, a renderização anterior é preservada.
+- `trailingIcon?: ComponentProps<typeof Ionicons>['name']` acrescenta ícone decorativo à direita, com `sizes.fieldIcon` e recuo para não sobrepor o texto. Usado pelo DateField na web; o controle de senha tem precedência quando `secureTextEntry` está ativo. Sem a prop, a aparência é preservada.
 - O botão de `action` é quadrado de lado `sizes.field` (52), com altura mínima `sizes.touchTarget`, contorno `border`, cantos `radii.field` e fundo `background`, como o campo. Ícone de `sizes.fieldIcon` em `text`; pressionado usa `backgroundPressed`. `disabled` aplica opacidade de 45% e bloqueia toques; `busy` substitui o ícone por indicador em `primary` e também bloqueia toques. Expõe papel acessível `button`, rótulo da prop e estados `disabled` e `busy`.
 
 ### TextLink
@@ -178,7 +230,7 @@ A marca "Prosa" em texto. Substituir por logotipo quando existir.
 
 ### ChipGroup
 
-Escolha única entre poucas opções, em pílulas que quebram linha (altura de toque 48). Selecionada: fundo `primary`, texto `textOnPrimary`.
+Escolha única entre poucas opções, em pílulas que quebram linha (altura de toque 48). Texto `label` (Inter SemiBold 15) e recuo lateral `spacing.sm`, como no Figma: três opções curtas cabem numa linha do telefone. Selecionada: fundo `primary`, texto `textOnPrimary`. Pressionada: escala `motion.pressScale.control` (0.97), mais fundo `backgroundPressed` quando não selecionada.
 
 `allowDeselect` opcional permite tocar novamente na opção selecionada para limpar o valor. Com `allowDeselect: true`, `onChange` recebe `T | null`; sem essa opção, recebe apenas `T`.
 
@@ -194,9 +246,12 @@ Campo de data com a aparência do SelectField e ícone decorativo `calendar-outl
 
 - Props obrigatórias: `label`, `placeholder`, `value: string | null` e `onChange: (value: string | null) => void`. Opcionais: `minimumDate`, `maximumDate` e `error`. Datas e limites usam `YYYY-MM-DD`, com limites inclusivos e mínimo anterior ou igual ao máximo. A regra de maioridade pertence à tela, que fornece `maximumDate`.
 - Exibe `DD/MM/AAAA`; mantém rótulo visível, altura mínima `sizes.field`, contorno em `border` e ícone `sizes.fieldIcon`. Aberto: contorno `borderFocused`. Erro: contorno e mensagem em `danger`, com anúncio acessível.
+- `formatValue?: (value: string) => string` personaliza a apresentação de uma data válida sem alterar `value`/`onChange` em `YYYY-MM-DD`; por exemplo, a tela pode mostrar “30 anos”. `trailingIcon?: 'calendar' | 'chevron'` escolhe `calendar-outline` ou `chevron-down` à direita no campo nativo. Sem as props, aparência e comportamento anteriores são preservados.
+- `pickerTitle?: string` substitui o título da folha no iOS (padrão: `label`) e identifica o seletor na dica acessível do campo nativo. No Android, o DateTimePicker comunitário do SDK 58 não expõe título ou rótulo customizável no diálogo; a dica do campo comunica esse contexto antes de abrir.
 - Usa `DateTimePicker` de `@expo/ui/community/datetime-picker`, modo `date`, tema claro e destaque `primary`. No iOS, abre uma folha com picker de rolagem em pt-BR e ações Cancelar/Confirmar. Girar o picker altera só a seleção provisória; cancelar, tocar fora ou usar o gesto de escape descarta a alteração. A folha respeita safe area e redução de movimento.
 - No Android, monta o diálogo nativo; `onValueChange` confirma e fecha, `onDismiss` fecha sem emitir alteração. Os botões recebem os textos Confirmar/Cancelar; o idioma do calendário acompanha o sistema.
 - Na web, usa `TextField` com ícone de calendário e entrada numérica com máscara `DD/MM/AAAA`; as barras são inseridas automaticamente. Emite `onChange` em `YYYY-MM-DD` quando a data está completa, existe no calendário e respeita os limites inclusivos; nos demais casos, emite `null` para limpar qualquer valor anterior. iOS e Android continuam emitindo apenas datas válidas. Datas completas inválidas ou fora do intervalo mostram o motivo em português, com prioridade para a prop `error`. A digitação parcial ou inválida permanece visível; mudanças externas em `value` sincronizam o texto exibido. Mantém rótulo visível e dica acessível de formato ou erro.
+- Com `formatValue`, a web mostra o texto personalizado fora de foco e a data com máscara ao editar. Com `trailingIcon` explícito, o ícone passa à direita; sem a prop, mantém o calendário à esquerda usado anteriormente na web.
 - Ao abrir, começa no valor atual ou, sem valor, em `maximumDate`; sem ambos, usa hoje. A seleção inicial e a confirmada respeitam os limites. Conversões usam ano/mês/dia locais, com meio-dia ao ler datas, sem converter a data local para UTC. Strings inválidas não são passadas ao picker.
 
 ### Slider / RangeSlider
@@ -213,7 +268,7 @@ Controles numéricos controlados, exportados com `SliderProps` e `RangeSliderPro
 
 ### ProgressSteps
 
-Barra segmentada de fluxos em etapas (onboarding). Segmentos feitos em `primary`, restantes em `track`.
+Barra segmentada de fluxos em etapas (onboarding). Segmentos feitos em `primary`, restantes em `track`, com altura `sizes.progressSegment`. O trecho da etapa atual se preenche da esquerda ao montar (cada etapa é uma tela nova); trecho que passa a ficar cheio depois também entra assim. É um único elemento acessível (`progressbar`, “Etapa N de T”). Ver [Motion](#motion).
 
 ### Toast
 
@@ -245,6 +300,8 @@ Aviso de apoio junto ao conteúdo. Props: `message` e `icon` (Ionicons) opcional
 
 Fundo `surface`, cantos `radii.field`, margem interna `spacing.md`. Ícone decorativo de 18 em `text`, separado por `spacing.sm` do texto `bodySmall` em `textSecondary`. O texto ocupa o espaço restante e quebra linha.
 
+O aviso de privacidade do onboarding usa a interface existente: `<Notice icon="lock-closed-outline" message="…" />`. Não precisa de variante adicional.
+
 ### TextButton
 
 Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'muted'` e props de Pressable, exceto `children` e `style`. Também aceita `icon?: ComponentProps<typeof Ionicons>['name']` e `color?: 'text' | 'link'` (padrão `text`), preservando os usos anteriores. O ícone decorativo usa `sizes.iconSmall` e `spacing.xs`; `muted` mantém a precedência de `textSecondary`.
@@ -267,6 +324,25 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 `PhotoProps`: `name: string`, `uri?: string | null`, `blurred?: boolean` (padrão `false`), `aspectRatio?: number` (padrão 1), `radius?: 'none' | 'card'` (padrão `card`), `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`.
 
 Retângulo com `contentFit="cover"`, overflow recortado e raio por token. Placeholder neutro igual ao Avatar; falha de carga também volta ao placeholder. `recyclingKey` distingue URL e desfoque ao reciclar itens. Rótulo padrão informa a pessoa e se a foto está desfocada. Defina a largura por `style` ou pelo contêiner; a proporção define a altura.
+
+### PhotoSlot
+
+`PhotoSlotProps`: `name: string` obrigatório; `uri?: string | null`, `badge?: string`, `busy?: boolean`, `onAdd?: () => void`, `onRemove?: () => void`, `addLabel?: string` (padrão “Adicionar foto”), `removeLabel?: string` (padrão “Remover foto de [nome]”), `disabled?: boolean`, `accessibilityLabel?: string` e `animateIn?: boolean`. Booleanos começam em `false`. `accessibilityLabel` nomeia o espaço preenchido (ex.: “Foto principal”, “Foto 2 de 6”); sem ela, vale o rótulo padrão do `Photo`.
+
+- Espaço de foto do próprio usuário, com largura do contêiner, proporção `sizes.photoSlotRatio` (3:4), mínimo de `sizes.touchTarget` e cantos `radii.card`. A tela define a largura de cada contêiner para compor a grade.
+- Sem `uri` (incluindo `null`), fundo `surface`, contorno `border` e ícone `add` em `textSecondary`; o espaço inteiro aciona `onAdd`. Com `uri`, reutiliza `Photo` nítido, inclusive placeholder do nome em falha de carga. Não use para expor foto de terceiros antes do match.
+- Com foto e `onRemove`, exibe `close` branco num círculo `scrim` no canto superior direito. O alvo de 48 × 48 mais `hitSlop` de `spacing.xs` mantém o botão acessível sem aumentar o círculo visual de 24.
+- `badge`, quando há foto, aparece no canto inferior esquerdo: pílula `scrim`, texto `badge` em `textOnInverse`, com quebra para texto ampliado. `addLabel` e `removeLabel` da tela valem como estão (ex.: “Remover foto principal”); sem `removeLabel`, o padrão é “Remover foto de [nome]”, mais o selo quando presente.
+- `busy` sobrepõe scrim (com fade) e indicador branco com a legenda “Enviando” em `caption`, comunica “Enviando foto de [nome]” com papel `progressbar` e bloqueia adicionar/remover. `disabled` bloqueia as ações sem reduzir o contraste da foto, dos ícones ou do selo. Sem callback, a ação correspondente não fica disponível. Pressionado: o espaço vazio inteiro (fundo e contorno) encolhe para `motion.pressScale.card` (0.98), ou escurece com reduzir movimento; o círculo de remoção encolhe para `motion.pressScale.icon` (0.9).
+- Foto que chega depois da montagem (upload concluído) entra com fade e escala `motion.enterScale` → 1; a que já estava ao abrir a tela aparece sem animar. `animateIn?: boolean` (padrão `false`) força essa entrada quando o espaço já monta com a foto (a tela troca o vazio pelo preenchido ao fim do envio).
+
+### ChoiceCard
+
+`ChoiceCardProps`: `title: string`, `description: string`, `selected: boolean` e `onPress: () => void` obrigatórios; `children?: ReactNode` para a prévia acima do rádio e `style?: StyleProp<ViewStyle>` para a composição (por exemplo, `flex: 1` em uma linha).
+
+- O cartão inteiro tem papel `radio`, estado `checked: selected`, rótulo com título e descrição e altura mínima `sizes.touchTarget`. Agrupe as opções na tela e mantenha o estado controlado em escolha única. A prévia deve ser conteúdo sem controles interativos.
+- Fundo `background`, cantos `radii.card`, margem interna e gap `spacing.xs` (dois cartões cabem lado a lado no telefone). Em repouso, contorno fino (`borderWidths.default`, `border`), como no Figma. Selecionado: contorno `primary` de `borderWidths.emphasis` desenhado por cima, fundo `primarySoft` e rádio `primary` com `checkmark` branco; a diferença de espessura entra no recuo interno, então o conteúdo não se move entre os estados. Rádio vazio: círculo `background` com contorno `border` de `borderWidths.default`.
+- Título em `label` (Inter SemiBold), descrição `bodySmall` em `textSecondary`. Rádio de `sizes.choiceIndicator` (20), sem encolher; título e descrição quebram linha para texto ampliado. Pressionado: escala `motion.pressScale.card` (0.98), ou opacidade 0.8 com reduzir movimento. A troca de seleção anima por opacidade (ver [Motion](#motion)). `style` é aplicado ao invólucro animado; o cartão o preenche.
 
 ### Badge
 

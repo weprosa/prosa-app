@@ -19,10 +19,10 @@ import {
 } from '@/features/onboarding/onboarding-options';
 import type {
   ChildSituation,
-  GenderIdentity,
   OnboardingPreferences,
   OnboardingUser,
   RelationshipIntention,
+  TargetGender,
 } from '@/features/onboarding/onboarding-service';
 import { LIFESTYLE_HREF, PROFILE_HREF } from '@/features/onboarding/steps';
 import {
@@ -64,7 +64,7 @@ function PreferencesForm({
   targetGenders,
 }: {
   preferences: OnboardingPreferences;
-  targetGenders: GenderIdentity[];
+  targetGenders: TargetGender[];
 }) {
   // O formulário só monta com os dados carregados; atualizações do cache preservam o rascunho.
   const [relationshipIntention, setRelationshipIntention] = useState<RelationshipIntention | null>(
@@ -79,16 +79,23 @@ function PreferencesForm({
   const [distance, setDistance] = useState(() =>
     Math.min(preferences.maximum_distance_km ?? DEFAULT_DISTANCE_KM, MAX_DISTANCE_KM),
   );
+  const [originalLimits] = useState(() => ({
+    minimum_age: preferences.minimum_age,
+    maximum_age: preferences.maximum_age,
+    maximum_distance_km: preferences.maximum_distance_km,
+  }));
+  const [rangeChanged, setRangeChanged] = useState(false);
+  const [distanceChanged, setDistanceChanged] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const savePreferences = useSavePreferences();
-  const completeStep = useCompleteOnboardingStep(LIFESTYLE_HREF, {
+  const { completeStep, navigating } = useCompleteOnboardingStep(LIFESTYLE_HREF, {
     pathname: LIFESTYLE_HREF,
     params: { edit: '1' },
   });
   const submitting = useRef(false);
 
   function submit() {
-    if (submitting.current || savePreferences.isPending) return;
+    if (submitting.current || savePreferences.isPending || navigating) return;
     const next: Errors = {};
     if (relationshipIntention === null) next.relationshipIntention = 'Escolha uma opção.';
     if (childSituation === null) next.childSituation = 'Escolha uma opção.';
@@ -98,8 +105,15 @@ function PreferencesForm({
     submitting.current = true;
     savePreferences.mutate(
       {
-        ...ageRangeToApi(range),
-        maximum_distance_km: distance,
+        ...(!rangeChanged &&
+        originalLimits.minimum_age !== null &&
+        originalLimits.maximum_age !== null
+          ? { minimum_age: originalLimits.minimum_age, maximum_age: originalLimits.maximum_age }
+          : ageRangeToApi(range)),
+        maximum_distance_km:
+          !distanceChanged && originalLimits.maximum_distance_km !== null
+            ? originalLimits.maximum_distance_km
+            : distance,
         target_genders: targetGenders,
         relationship_intention: relationshipIntention,
         target_child_situation: childSituation,
@@ -120,7 +134,7 @@ function PreferencesForm({
       title={TITLE}
       subtitle={SUBTITLE}
       onContinue={submit}
-      loading={savePreferences.isPending}
+      loading={savePreferences.isPending || navigating}
     >
       <View style={styles.fields}>
         <ChipGroup
@@ -148,7 +162,10 @@ function PreferencesForm({
           min={MIN_AGE}
           max={MAX_SLIDER_AGE}
           value={range}
-          onChange={setRange}
+          onChange={(value) => {
+            setRangeChanged(true);
+            setRange(value);
+          }}
           valueText={`${range[0]} – ${range[1] === MAX_SLIDER_AGE ? '50+' : range[1]}`}
           minLabel="18"
           maxLabel="50+"
@@ -158,7 +175,10 @@ function PreferencesForm({
           min={MIN_DISTANCE_KM}
           max={MAX_DISTANCE_KM}
           value={distance}
-          onChange={setDistance}
+          onChange={(value) => {
+            setDistanceChanged(true);
+            setDistance(value);
+          }}
           valueText={`até ${distance} km`}
           minLabel="1 km"
           maxLabel="100 km"

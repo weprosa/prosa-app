@@ -12,6 +12,7 @@ import {
   TextLink,
   type TextFieldRef,
 } from '@/design-system';
+import { resetTo } from '@/lib/navigation';
 
 import { authErrorMessage, authFieldErrors, signIn } from './auth-service';
 import { AuthFooter } from './components/auth-footer';
@@ -48,7 +49,7 @@ export function SignInScreen() {
         showToast({ tone: 'error', title: authErrorMessage(error) });
       }
     },
-    onSuccess: () => router.replace('/onboarding'),
+    onSuccess: () => resetTo('/onboarding'),
   });
 
   const submit = () => {

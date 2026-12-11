@@ -12,7 +12,9 @@ const palette = {
   ink200: '#D6D6D6',
   ink100: '#E6E6E6',
   ink50: '#F5F5F5',
+  inkScrim: 'rgba(26, 26, 26, 0.64)',
   sand100: '#F4F1EC',
+  coral50: '#FFF1F1',
   coral500: '#D64A4E',
   coral600: '#C2363C',
   red700: '#B3261E',
@@ -26,6 +28,14 @@ export const colors = {
   backgroundPressed: palette.ink50,
   /** Fundo suave de avisos e controles segmentados. */
   surface: palette.sand100,
+  /** Prévia de perfil com fotos privadas. */
+  surfaceInverse: palette.ink900,
+  textOnInverse: palette.white,
+  /** Sobre fotos: branco mantém pelo menos 5.2:1, mesmo sobre uma foto branca. */
+  scrim: palette.inkScrim,
+  /** Botão desabilitado: texto com contraste acima de 4.5:1. */
+  disabledBackground: palette.ink100,
+  textDisabled: palette.ink600,
 
   text: palette.ink900,
   textSecondary: palette.ink600,
@@ -34,6 +44,7 @@ export const colors = {
   textOnPrimary: palette.white,
 
   primary: palette.coral500,
+  primarySoft: palette.coral50,
   primaryPressed: palette.coral600,
   // Texto coral sobre branco usa o tom mais escuro (5.4:1); coral500 fica em 4.2:1.
   link: palette.coral600,

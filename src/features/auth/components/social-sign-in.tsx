@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Divider, showToast, spacing } from '@/design-system';
+import { resetTo } from '@/lib/navigation';
 
 import { authErrorMessage, signInWithGoogle } from '../auth-service';
 
@@ -10,7 +10,7 @@ export function SocialSignIn() {
   const mutation = useMutation({
     mutationFn: signInWithGoogle,
     onSuccess: (user) => {
-      if (user) router.replace('/onboarding');
+      if (user) resetTo('/onboarding');
     },
     onError: (error) => showToast({ tone: 'error', title: authErrorMessage(error) }),
   });

@@ -30,6 +30,13 @@ async function ensure(
 export const ensureLocationPermission = () =>
   ensure(Location.getForegroundPermissionsAsync, Location.requestForegroundPermissionsAsync);
 
+/** Só consulta, sem mostrar diálogo: serve para reconferir ao voltar das configurações. */
+export async function checkLocationPermission(): Promise<PermissionResult> {
+  const current = await Location.getForegroundPermissionsAsync();
+  if (current.granted) return 'granted';
+  return current.canAskAgain ? 'denied' : 'blocked';
+}
+
 export const ensureCameraPermission = () =>
   ensure(ImagePicker.getCameraPermissionsAsync, ImagePicker.requestCameraPermissionsAsync);
 

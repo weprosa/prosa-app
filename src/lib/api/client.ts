@@ -156,15 +156,16 @@ export async function api<T>(
 
   const request = async (token?: string): Promise<Response> => {
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    const isFormData = body instanceof FormData;
     try {
       return await fetch(`${env.apiUrl}${path}`, {
         method,
         headers: {
           Accept: 'application/json',
-          ...(body !== undefined && { 'Content-Type': 'application/json' }),
+          ...(body !== undefined && !isFormData && { 'Content-Type': 'application/json' }),
           ...(token && { Authorization: `Bearer ${token}` }),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
     } catch (cause) {

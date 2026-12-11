@@ -30,6 +30,12 @@ export const borderWidths = {
 
 export const sizes = {
   cardPhotoRatio: 1.27,
+  /** Retrato dos espaços de fotos do próprio usuário (3:4). */
+  photoSlotRatio: 3 / 4,
+  /** Círculo visual; o alvo de remoção continua com touchTarget. */
+  photoRemoveButton: 24,
+  /** Rádio dos cartões de escolha; o cartão inteiro recebe o toque. */
+  choiceIndicator: 20,
   bubbleMaxWidth: '85%',
   avatarSm: 48,
   avatarMd: 64,
@@ -61,6 +67,8 @@ export const sizes = {
   /** Trilho e polegar dos sliders; o alvo de toque continua com 48pt. */
   sliderTrack: 4,
   sliderThumb: 24,
+  /** Altura de cada trecho do ProgressSteps. */
+  progressSegment: 4,
   /** Ícone de calendário do campo de data. */
   fieldIcon: 20,
   /** Largura máxima do conteúdo em telas largas (tablets, preview web). */

@@ -1,8 +1,19 @@
 import { api } from '@/lib/api/client';
+import { CONTRACT_READY } from '@/lib/api/pending-contract';
+import {
+  getLocalVisibility,
+  getVisibilityGeneration,
+  setLocalVisibility,
+  type PhotoVisibility,
+} from '@/lib/photos';
+import { SessionChangedError } from '@/lib/photos/types';
 import { cepDigits } from '@/lib/viacep';
 
 // Contrato da OpenAPI do prosa-api em main, commit 0b12520 (2026-11-28).
-export type GenderIdentity = 'woman' | 'man' | 'non_binary';
+// PROPOSTA: prefer_not_to_say depende de CONTRACT_READY.genderPreferNotToSay.
+export type GenderIdentity = 'woman' | 'man' | 'non_binary' | 'prefer_not_to_say';
+export type TargetGender = Exclude<GenderIdentity, 'prefer_not_to_say'>;
+export type { PhotoVisibility };
 export type RelationshipIntention = 'serious_relationship' | 'casual' | 'open_to_exploring';
 export type ChildSituation =
   'has_children' | 'wants_children' | 'does_not_want_children' | 'open_to_children';
@@ -10,7 +21,7 @@ export type LifestyleFrequency = 'never' | 'social' | 'frequent';
 export type MatchImportance = 'low' | 'medium' | 'high';
 
 export type OnboardingPreferences = {
-  target_genders: GenderIdentity[] | null;
+  target_genders: TargetGender[] | null;
   relationship_intention: RelationshipIntention | null;
   target_child_situation: ChildSituation | null;
   minimum_age: number | null;
@@ -35,6 +46,8 @@ export type OnboardingUser = {
   latitude: number | null;
   longitude: number | null;
   onboarding_completed: boolean;
+  photo_visibility: PhotoVisibility | null;
+  lifestyle_completed: boolean;
   story_completed: boolean;
   story_completed_at: string | null;
   preferences: OnboardingPreferences;
@@ -44,12 +57,18 @@ type AddressKey = 'postal_code' | 'street' | 'neighborhood' | 'city' | 'state';
 
 /**
  * A API devolve `preferences: null` enquanto a pessoa não salvou nenhuma preferência.
- * Versões anteriores podem omitir campos de endereço e a conclusão do onboarding e da narrativa.
+ * Versões anteriores podem omitir endereço, visibilidade e a conclusão das etapas.
  */
 type OnboardingResponse = {
   user: Omit<
     OnboardingUser,
-    'preferences' | AddressKey | 'onboarding_completed' | 'story_completed' | 'story_completed_at'
+    | 'preferences'
+    | AddressKey
+    | 'onboarding_completed'
+    | 'photo_visibility'
+    | 'lifestyle_completed'
+    | 'story_completed'
+    | 'story_completed_at'
   > & {
     preferences: OnboardingPreferences | null;
     postal_code?: string | null;
@@ -58,6 +77,8 @@ type OnboardingResponse = {
     city?: string | null;
     state?: string | null;
     onboarding_completed?: boolean;
+    photo_visibility?: PhotoVisibility | null;
+    lifestyle_completed?: boolean;
     story_completed?: boolean;
     story_completed_at?: string | null;
   };
@@ -93,7 +114,7 @@ export type PreferencesInput = {
   minimum_age: number;
   maximum_age: number;
   maximum_distance_km: number;
-  target_genders: GenderIdentity[];
+  target_genders: TargetGender[];
   relationship_intention: RelationshipIntention;
   target_child_situation: ChildSituation;
 };
@@ -119,6 +140,10 @@ async function request(
     city: user.city ?? null,
     state: user.state ?? null,
     onboarding_completed: user.onboarding_completed ?? false,
+    photo_visibility: CONTRACT_READY.photoVisibility
+      ? (user.photo_visibility ?? null)
+      : (getLocalVisibility() ?? user.photo_visibility ?? null),
+    lifestyle_completed: user.lifestyle_completed ?? false,
     story_completed: user.story_completed ?? false,
     story_completed_at: user.story_completed_at ?? null,
   };
@@ -150,4 +175,18 @@ export function updatePreferences(input: PreferencesInput): Promise<OnboardingUs
 
 export function updateLifestyle(input: LifestyleInput): Promise<OnboardingUser> {
   return request('/lifestyle', { method: 'PUT', body: input });
+}
+
+export async function updatePhotoVisibility(visibility: PhotoVisibility): Promise<OnboardingUser> {
+  if (CONTRACT_READY.photoVisibility) {
+    return request('/visibility', { method: 'PUT', body: { photo_visibility: visibility } });
+  }
+
+  const generation = getVisibilityGeneration();
+  const user = await fetchOnboarding();
+  if (generation !== getVisibilityGeneration()) {
+    throw new SessionChangedError();
+  }
+  setLocalVisibility(visibility);
+  return { ...user, photo_visibility: visibility };
 }

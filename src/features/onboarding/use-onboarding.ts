@@ -5,44 +5,87 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 
+import { getVisibilityGeneration } from '@/lib/photos';
+import { UserFacingError } from '@/lib/photos/types';
 import { paramString } from '@/lib/route-params';
 
 import {
   fetchOnboarding,
   updateLifestyle,
+  updatePhotoVisibility,
   updatePreferences,
   updateProfile,
-  type GenderIdentity,
   type LifestyleInput,
   type OnboardingUser,
+  type PhotoVisibility,
   type PreferencesInput,
   type ProfileInput,
+  type TargetGender,
 } from '@/features/onboarding/onboarding-service';
 
 export const onboardingQueryKey = ['me', 'onboarding'] as const;
-export type SaveProfileInput = ProfileInput & { target_genders: GenderIdentity[] };
+export type SaveProfileInput = ProfileInput & { target_genders: TargetGender[] };
+
+export type CompleteOnboardingStep = {
+  completeStep: () => void;
+  /** Verdadeiro do pedido de navegação até a etapa voltar a ter foco: mantém o botão carregando. */
+  navigating: boolean;
+};
 
 /**
  * No primeiro acesso avança; em edição atualiza o perfil e retorna à tela de origem.
  * `editNextHref` encadeia outra etapa em edição (preferências → estilo de vida) sem empilhar.
+ * Uma trava síncrona impede navegações repetidas até o refoco; falhas liberam nova tentativa.
+ * `navigating` cobre o intervalo entre o fim do salvamento e a tela nova, em que o botão
+ * voltaria a "Continuar" e convidaria um segundo envio.
  */
-export function useCompleteOnboardingStep(nextHref: Href, editNextHref?: Href): () => void {
+export function useCompleteOnboardingStep(
+  nextHref: Href,
+  editNextHref?: Href,
+): CompleteOnboardingStep {
   const isEditing = useIsEditingOnboarding();
   const queryClient = useQueryClient();
+  const isFocused = useIsFocused();
+  const navigatingLock = useRef(false);
+  const [navigating, setNavigating] = useState(false);
+  const [wasFocused, setWasFocused] = useState(isFocused);
 
-  return () => {
-    if (isEditing) {
-      void queryClient.invalidateQueries({ queryKey: ['me'] });
-      if (editNextHref) router.replace(editNextHref);
-      else if (router.canGoBack()) router.back();
-      else router.replace('/profile');
-      return;
+  // Ao recuperar o foco (Voltar da etapa seguinte), o botão deixa de carregar.
+  if (isFocused !== wasFocused) {
+    setWasFocused(isFocused);
+    if (isFocused) setNavigating(false);
+  }
+
+  useEffect(() => {
+    // A trava dura até voltar à etapa, inclusive depois que a mutação termina.
+    if (isFocused) navigatingLock.current = false;
+  }, [isFocused]);
+
+  const completeStep = () => {
+    if (navigatingLock.current || !isFocused) return;
+    navigatingLock.current = true;
+    setNavigating(true);
+    try {
+      if (isEditing) {
+        void queryClient.invalidateQueries({ queryKey: ['me'] });
+        if (editNextHref) router.replace(editNextHref);
+        else if (router.canGoBack()) router.back();
+        else router.replace('/profile');
+        return;
+      }
+
+      router.push(nextHref);
+    } catch (error) {
+      navigatingLock.current = false;
+      setNavigating(false);
+      throw error;
     }
-
-    router.push(nextHref);
   };
+
+  return { completeStep, navigating };
 }
 
 /** Modo de edição das etapas, aberto pelo Meu perfil com `edit=1`. */
@@ -73,7 +116,7 @@ export function useSaveProfile(): UseMutationResult<OnboardingUser, Error, SaveP
 
 async function saveProfileAndInterest(
   profile: ProfileInput,
-  target_genders: GenderIdentity[],
+  target_genders: TargetGender[],
 ): Promise<OnboardingUser> {
   const user = await updateProfile(profile);
   const preferences = user.preferences;
@@ -91,7 +134,9 @@ async function saveProfileAndInterest(
       maximum_distance_km === null ||
       target_child_situation === null
     ) {
-      throw new Error('As preferências salvas estão incompletas.');
+      throw new UserFacingError(
+        'Suas preferências estão incompletas. Revise o que você busca antes de salvar.',
+      );
     }
     return updatePreferences({
       minimum_age,
@@ -127,6 +172,25 @@ export function useSaveLifestyle(): UseMutationResult<OnboardingUser, Error, Lif
   return useMutation({
     mutationFn: updateLifestyle,
     onSuccess: (user) => {
+      queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
+    },
+  });
+}
+
+export function useSavePhotoVisibility(): UseMutationResult<
+  OnboardingUser,
+  Error,
+  PhotoVisibility,
+  number
+> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updatePhotoVisibility,
+    // Guarda a sessão do início: uma resposta que chega depois de trocar de conta não entra no cache.
+    onMutate: () => getVisibilityGeneration(),
+    onSuccess: (user, _visibility, generation) => {
+      if (generation !== getVisibilityGeneration()) return;
       queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
     },
   });

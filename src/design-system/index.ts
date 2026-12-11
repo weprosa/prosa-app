@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from './components/button';
+export { ChoiceCard, type ChoiceCardProps } from './components/choice-card';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './components/chip';
 export { DateField, type DateFieldProps } from './components/date-field';
 export { DictationButton, type DictationButtonProps } from './components/dictation-button';
@@ -25,6 +26,7 @@ export { Wordmark } from './components/wordmark';
 export * from './tokens';
 export { Avatar, type AvatarProps } from './components/avatar';
 export { Photo, type PhotoProps } from './components/photo';
+export { PhotoSlot, type PhotoSlotProps } from './components/photo-slot';
 export { Badge, type BadgeProps } from './components/badge';
 export { ConnectionPoint, type ConnectionPointProps } from './components/connection-point';
 export { Tag, type TagProps } from './components/tag';

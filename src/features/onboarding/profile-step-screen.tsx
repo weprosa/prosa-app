@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   ChipGroup,
@@ -15,12 +15,14 @@ import {
   type TextFieldRef,
 } from '@/design-system';
 import { getCurrentLocation, type CurrentLocationResult } from '@/lib/location';
+import { checkLocationPermission } from '@/lib/permissions';
 import { cepDigits, formatCep, isCompleteCep, lookupCep } from '@/lib/viacep';
 
 import { OnboardingDataGate } from './components/onboarding-data-gate';
 import { OnboardingStep } from './components/onboarding-step';
 import { apiFieldErrors, showOnboardingError } from './onboarding-errors';
 import {
+  formatAge,
   GENDER_OPTIONS,
   INTEREST_OPTIONS,
   interestToTargetGenders,
@@ -28,6 +30,7 @@ import {
   maximumBirthDate,
   minimumBirthDate,
   STATE_OPTIONS,
+  stateFromRegion,
   targetGendersToInterest,
   type BrazilianState,
   type Interest,
@@ -65,10 +68,15 @@ const PROFILE_API_FIELDS = {
   neighborhood: 'neighborhood',
   city: 'city',
   state: 'state',
+  target_genders: 'interest',
 } as const satisfies Record<string, keyof Errors>;
 
 function isValidBirthDate(value: string | null): value is string {
-  return !!value && value >= minimumBirthDate() && value <= maximumBirthDate();
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (value < minimumBirthDate() || value > maximumBirthDate()) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 export function ProfileStepScreen() {
@@ -81,13 +89,18 @@ export function ProfileStepScreen() {
 
 function ProfileForm({ user }: { user: OnboardingUser }) {
   const saveProfile = useSaveProfile();
-  const completeStep = useCompleteOnboardingStep(PREFERENCES_HREF);
+  const { completeStep, navigating } = useCompleteOnboardingStep(PREFERENCES_HREF);
   const submitting = useRef(false);
   const streetRef = useRef<TextFieldRef>(null);
   const neighborhoodRef = useRef<TextFieldRef>(null);
   const cityRef = useRef<TextFieldRef>(null);
+  const postalCodeRef = useRef<TextFieldRef>(null);
   const { fontScale } = useWindowDimensions();
-  const fieldLayout = { flexBasis: sizes.fieldMinWidth * Math.min(fontScale, MAX_FONT_SCALE) };
+  const scale = Math.min(fontScale, MAX_FONT_SCALE);
+  // Idade cabe "31 anos" e o chevron sem corte; a cidade fica com o resto da linha e as duas quebram juntas com fonte ampliada.
+  const fieldLayout = { flexBasis: (sizes.fieldMinWidth - spacing.sm) * scale };
+  const cityFieldLayout = { flexBasis: (sizes.fieldMinWidth + spacing.xl) * scale };
+  const addressFieldLayout = { flexBasis: sizes.fieldMinWidth * scale };
   const [fields, setFields] = useState<ProfileFields>(() => ({
     name: user.nickname ?? '',
     birthDate: user.birth_date,
@@ -104,6 +117,8 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         : null,
   }));
   const [errors, setErrors] = useState<Errors>({});
+  const [interestChanged, setInterestChanged] = useState(false);
+  const [originalTargetGenders] = useState(() => user.preferences.target_genders);
   const [locating, setLocating] = useState(false);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const locationAsked = useRef(false);
@@ -112,6 +127,27 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
   const cepLookup = useRef<AbortController | null>(null);
   const { name, birthDate, postalCode, street, neighborhood, city, state, gender, interest } =
     fields;
+
+  useEffect(() => {
+    if (!locationBlocked) return;
+    // Quem libera a localização nas configurações volta ao app: confere de novo, sem pedir.
+    let wentToBackground = false;
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background') wentToBackground = true;
+      if (nextState !== 'active' || !wentToBackground) return;
+      wentToBackground = false;
+      void checkLocationPermission().then(
+        (permission) => {
+          if (permission === 'blocked') return;
+          setLocationBlocked(false);
+          // Liberada agora: o envio volta a ler a posição, já sem diálogo.
+          if (permission === 'granted') locationAsked.current = false;
+        },
+        () => undefined,
+      );
+    });
+    return () => subscription.remove();
+  }, [locationBlocked]);
 
   useEffect(() => {
     return () => {
@@ -124,6 +160,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
     key: K,
     value: ProfileFields[K],
   ) {
+    if (key === 'interest') setInterestChanged(true);
     setFields((current) => ({
       ...current,
       [key]: value,
@@ -146,7 +183,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
 
   async function searchCep() {
     // A localização também mexe na cidade: as duas não correm juntas (o teclado não respeita o botão).
-    if (submitting.current || locating) return;
+    if (submitting.current || locating || navigating) return;
     if (!isCompleteCep(postalCode)) {
       setErrors((current) => ({ ...current, postalCode: CEP_INCOMPLETE }));
       return;
@@ -220,12 +257,31 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       );
       setLocationBlocked(result.status === 'blocked');
       if (result.status === 'granted') {
-        setFields((current) => ({
-          ...current,
-          coordinates: { latitude: result.latitude, longitude: result.longitude },
-          city: current.city.trim() ? current.city : (result.city ?? current.city),
-        }));
-        if (result.city) setErrors((current) => ({ ...current, city: undefined }));
+        setFields((current) => {
+          const typedCity = current.city.trim();
+          const city = typedCity ? current.city : (result.city ?? current.city);
+          // A UF só acompanha a cidade da localização: cidade digitada à mão não ganha UF de outro lugar.
+          const sameCity =
+            !!result.city &&
+            city.trim().toLocaleLowerCase('pt-BR') ===
+              result.city.trim().toLocaleLowerCase('pt-BR');
+          return {
+            ...current,
+            coordinates: { latitude: result.latitude, longitude: result.longitude },
+            city,
+            state: (sameCity ? stateFromRegion(result.region) : null) ?? current.state,
+          };
+        });
+        if (result.city) {
+          setErrors((current) => ({ ...current, city: undefined, state: undefined }));
+        } else if (suggestCity && !city.trim()) {
+          // As coordenadas já valem para o match; só falta a cidade, que a pessoa digita.
+          showToast({
+            tone: 'error',
+            title: 'Não conseguimos descobrir sua cidade.',
+            message: 'Digite o nome dela no campo Cidade.',
+          });
+        }
       } else if (suggestCity && result.status !== 'blocked') {
         showToast({
           tone: 'error',
@@ -250,7 +306,8 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
   }
 
   async function submit() {
-    if (submitting.current || locating || searchingCep || saveProfile.isPending) return;
+    if (submitting.current || locating || searchingCep || saveProfile.isPending || navigating)
+      return;
     const next: Errors = {};
     const nickname = name.trim();
     const postalDigits = cepDigits(postalCode);
@@ -303,7 +360,10 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         // as já salvas (cidade intacta), as lidas agora, ou null quando a cidade mudou à mão.
         latitude: position?.latitude ?? null,
         longitude: position?.longitude ?? null,
-        target_genders: interestToTargetGenders(interest),
+        target_genders:
+          !interestChanged && originalTargetGenders?.length
+            ? [...originalTargetGenders]
+            : interestToTargetGenders(interest),
       },
       {
         onSuccess: completeStep,
@@ -329,7 +389,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       title={TITLE}
       subtitle={SUBTITLE}
       onContinue={() => void submit()}
-      loading={locating || searchingCep || saveProfile.isPending}
+      loading={locating || searchingCep || saveProfile.isPending || navigating}
     >
       <TextField
         label="Nome"
@@ -342,17 +402,64 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         textContentType="givenName"
         keyboardType="default"
         returnKeyType="next"
+        onSubmitEditing={() => cityRef.current?.focus()}
       />
-      <DateField
-        label="Nascimento"
-        placeholder="dd/mm/aaaa"
-        value={birthDate}
-        onChange={(value) => changeField('birthDate', value)}
-        minimumDate={minimumBirthDate()}
-        maximumDate={maximumBirthDate()}
-        error={errors.birthDate}
-      />
+      <View style={styles.row}>
+        <View style={[styles.field, fieldLayout]}>
+          <DateField
+            label="Idade"
+            placeholder="Idade"
+            trailingIcon="chevron"
+            formatValue={formatAge}
+            pickerTitle="Data de nascimento"
+            value={birthDate}
+            onChange={(value) => changeField('birthDate', value)}
+            minimumDate={minimumBirthDate()}
+            maximumDate={maximumBirthDate()}
+            error={errors.birthDate}
+          />
+        </View>
+        <View style={[styles.field, cityFieldLayout]}>
+          <TextField
+            ref={cityRef}
+            label="Cidade"
+            placeholder="Sua cidade"
+            icon="location-outline"
+            iconAction={{
+              accessibilityLabel: 'Usar minha localização para preencher a cidade',
+              onPress: () => void locate(),
+              busy: locating,
+              disabled: searchingCep || saveProfile.isPending || navigating,
+            }}
+            value={city}
+            onChangeText={(value) => changeField('city', value)}
+            error={errors.city}
+            autoCapitalize="words"
+            autoComplete="postal-address-locality"
+            textContentType="addressCity"
+            keyboardType="default"
+            returnKeyType="next"
+            onSubmitEditing={() => postalCodeRef.current?.focus()}
+          />
+        </View>
+      </View>
+      {locationBlocked ? (
+        <View>
+          <Notice
+            icon="location-outline"
+            message={
+              Platform.OS === 'web'
+                ? 'Localização bloqueada. Você pode liberar nas configurações do navegador ou digitar sua cidade.'
+                : 'Localização bloqueada. Você pode liberar nas configurações ou digitar sua cidade.'
+            }
+          />
+          {Platform.OS !== 'web' ? (
+            <TextButton label="Abrir configurações" onPress={() => void openLocationSettings()} />
+          ) : null}
+        </View>
+      ) : null}
       <TextField
+        ref={postalCodeRef}
         label="CEP"
         placeholder="00000-000"
         value={postalCode}
@@ -364,7 +471,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
           accessibilityLabel: 'Buscar endereço pelo CEP',
           onPress: () => void searchCep(),
           busy: searchingCep,
-          disabled: locating || saveProfile.isPending,
+          disabled: locating || saveProfile.isPending || navigating,
         }}
         keyboardType="number-pad"
         maxLength={9}
@@ -385,45 +492,24 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         returnKeyType="next"
         maxLength={150}
       />
-      <TextField
-        ref={neighborhoodRef}
-        label="Bairro (opcional)"
-        placeholder="Seu bairro"
-        value={neighborhood}
-        onChangeText={(value) => changeField('neighborhood', value)}
-        onSubmitEditing={() => cityRef.current?.focus()}
-        error={errors.neighborhood}
-        autoCapitalize="words"
-        autoComplete="postal-address-dependent-locality"
-        textContentType="sublocality"
-        keyboardType="default"
-        returnKeyType="next"
-        maxLength={100}
-      />
       <View style={styles.row}>
-        <View style={[styles.field, fieldLayout]}>
+        <View style={[styles.field, addressFieldLayout]}>
           <TextField
-            ref={cityRef}
-            label="Cidade"
-            placeholder="Sua cidade"
-            icon="location-outline"
-            iconAction={{
-              accessibilityLabel: 'Usar minha localização para preencher a cidade',
-              onPress: () => void locate(),
-              busy: locating,
-              disabled: searchingCep || saveProfile.isPending,
-            }}
-            value={city}
-            onChangeText={(value) => changeField('city', value)}
-            error={errors.city}
+            ref={neighborhoodRef}
+            label="Bairro (opcional)"
+            placeholder="Seu bairro"
+            value={neighborhood}
+            onChangeText={(value) => changeField('neighborhood', value)}
+            error={errors.neighborhood}
             autoCapitalize="words"
-            autoComplete="postal-address-locality"
-            textContentType="addressCity"
+            autoComplete="postal-address-dependent-locality"
+            textContentType="sublocality"
             keyboardType="default"
             returnKeyType="done"
+            maxLength={100}
           />
         </View>
-        <View style={[styles.field, fieldLayout]}>
+        <View style={[styles.field, addressFieldLayout]}>
           <SelectField
             label="Estado"
             placeholder="Escolha"
@@ -434,21 +520,6 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
           />
         </View>
       </View>
-      {locationBlocked ? (
-        <View>
-          <Notice
-            icon="location-outline"
-            message={
-              Platform.OS === 'web'
-                ? 'Localização bloqueada. Você pode liberar nas configurações do navegador ou digitar sua cidade.'
-                : 'Localização bloqueada. Você pode liberar nas configurações ou digitar sua cidade.'
-            }
-          />
-          {Platform.OS !== 'web' ? (
-            <TextButton label="Abrir configurações" onPress={() => void openLocationSettings()} />
-          ) : null}
-        </View>
-      ) : null}
       <ChipGroup
         label="Gênero"
         options={GENDER_OPTIONS}

@@ -1,6 +1,6 @@
 # 0013. Endereço pelo CEP com ViaCEP
 
-- Status: Aceito; contrato confirmado pela API (prosa-api main 235b623, 2026-11-26)
+- Status: Aceito; contrato confirmado pela API (prosa-api main 235b623, 2026-11-26).
 - Data: 2026-11-24
 - Revisão: 2026-11-26
 

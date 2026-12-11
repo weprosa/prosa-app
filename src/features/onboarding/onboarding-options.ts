@@ -1,4 +1,5 @@
 import type { ChipOption, SelectOption } from '@/design-system';
+import { CONTRACT_READY } from '@/lib/api/pending-contract';
 
 import type {
   ChildSituation,
@@ -6,12 +7,16 @@ import type {
   LifestyleFrequency,
   MatchImportance,
   RelationshipIntention,
+  TargetGender,
 } from '@/features/onboarding/onboarding-service';
 
 export const GENDER_OPTIONS = [
   { value: 'man', label: 'Homem' },
   { value: 'woman', label: 'Mulher' },
   { value: 'non_binary', label: 'Não-binário' },
+  ...(CONTRACT_READY.genderPreferNotToSay
+    ? [{ value: 'prefer_not_to_say', label: 'Prefiro não dizer' } as const]
+    : []),
 ] as const satisfies readonly ChipOption<GenderIdentity>[];
 
 export type Interest = 'men' | 'women' | 'everyone';
@@ -22,19 +27,18 @@ export const INTEREST_OPTIONS = [
   { value: 'everyone', label: 'Todos' },
 ] as const satisfies readonly ChipOption<Interest>[];
 
-export function interestToTargetGenders(interest: Interest): GenderIdentity[] {
+export function interestToTargetGenders(interest: Interest): TargetGender[] {
   if (interest === 'men') return ['man'];
   if (interest === 'women') return ['woman'];
   return ['woman', 'man', 'non_binary'];
 }
 
-export function targetGendersToInterest(
-  genders: readonly GenderIdentity[] | null,
-): Interest | null {
+export function targetGendersToInterest(genders: readonly TargetGender[] | null): Interest | null {
   if (!genders?.length) return null;
   if (genders.length === 1 && genders[0] === 'man') return 'men';
   if (genders.length === 1 && genders[0] === 'woman') return 'women';
-  // A interface reúne as demais combinações válidas da API em "Todos".
+  // O controle mostra "Todos" para as demais combinações; o formulário preserva
+  // a seleção original da API até a pessoa alterar este controle.
   return 'everyone';
 }
 
@@ -63,7 +67,8 @@ export const IMPORTANCE_OPTIONS = [
   { value: 'high', label: 'Muito' },
 ] as const satisfies readonly ChipOption<MatchImportance>[];
 
-// Lista provisória: espelha o ReligionSeeder do back até existir um GET de catálogo.
+// Reserva visual durante o carregamento ou falha do GET público /v1/religions.
+// Os IDs abaixo não são estáveis: só envie IDs resolvidos pelo catálogo carregado.
 export const RELIGION_OPTIONS = [
   { value: 1, label: 'Católica' },
   { value: 2, label: 'Evangélica' },
@@ -113,6 +118,34 @@ export type BrazilianState = (typeof STATE_OPTIONS)[number]['value'];
 
 export function isBrazilianState(value: string): value is BrazilianState {
   return STATE_OPTIONS.some((option) => option.value === value);
+}
+
+export function stateFromRegion(region: string | null): BrazilianState | null {
+  if (!region) return null;
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const normalized = normalize(region);
+  return (
+    STATE_OPTIONS.find(
+      (option) => normalize(option.value) === normalized || normalize(option.label) === normalized,
+    )?.value ?? null
+  );
+}
+
+/** Idade completa pela data local, sem interpretar YYYY-MM-DD como UTC. */
+export function ageFromBirthDate(birthDate: string, today = new Date()): number {
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const beforeBirthday =
+    today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day);
+  return today.getFullYear() - year - Number(beforeBirthday);
+}
+
+export function formatAge(birthDate: string): string {
+  return `${ageFromBirthDate(birthDate)} anos`;
 }
 
 export const MIN_AGE = 18;

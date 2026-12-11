@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/lib/api/client';
+import { resetTo } from '@/lib/navigation';
 import { clearSession, getSession, isExpired } from '@/lib/session';
 
 import type { User } from './auth-service';
@@ -53,7 +53,7 @@ export function SessionGate() {
   useEffect(() => {
     if (status === 'welcome') void SplashScreen.hideAsync();
     // No sucesso, o layout esconde o splash quando a rota de destino montar.
-    if (status === 'authenticated') router.replace('/onboarding');
+    if (status === 'authenticated') resetTo('/onboarding');
   }, [status]);
 
   return status === 'welcome' ? <WelcomeScreen /> : null;

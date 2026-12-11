@@ -11,8 +11,10 @@ import { getSession, isExpired } from '@/lib/session';
 export const LOCATION_API_ENABLED = false;
 
 export type LocationSyncStatus =
-  /** Posição lida e enviada (ou simulada, com a chave desligada). */
+  /** Posição lida e enviada ao servidor. */
   | 'sent'
+  /** Contrato de envio ainda desligado: nenhuma posição foi enviada. */
+  | 'not-sent'
   /** Mesma posição (2 casas) enviada há pouco: nada a fazer. */
   | 'unchanged'
   /** Sem sessão válida: nada a enviar. */
@@ -120,6 +122,7 @@ async function performSync(
     if (currentGeneration !== generation) return { status: 'no-session' };
     if (permission !== 'granted') return { status: permission };
     if (signal?.aborted) return { status: 'failed' };
+    if (!LOCATION_API_ENABLED) return { status: 'not-sent' };
 
     const coordinates = await readRoundedCoordinates();
     if (currentGeneration !== generation) return { status: 'no-session' };
@@ -136,13 +139,11 @@ async function performSync(
     }
 
     try {
-      if (LOCATION_API_ENABLED) {
-        await api<unknown>('/v1/me/location', {
-          method: 'PUT',
-          body: coordinates,
-          signal,
-        });
-      }
+      await api<unknown>('/v1/me/location', {
+        method: 'PUT',
+        body: coordinates,
+        signal,
+      });
       if (currentGeneration !== generation) return { status: 'no-session' };
       if (signal?.aborted) return { status: 'failed' };
 
