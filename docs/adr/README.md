@@ -21,6 +21,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0015](0015-recaptcha-no-cadastro.md)         | reCAPTCHA no cadastro                         | Aceito   |
 | [0016](0016-foto-desfocada-antes-do-match.md) | Foto desfocada antes do match                 | Proposto |
 | [0017](0017-onboarding-em-cinco-etapas.md)    | Onboarding em cinco etapas                    | Proposto |
+| [0018](0018-reducao-de-foto-no-app.md)        | Redução de foto no app                        | Proposto |
 
 ## Como criar um ADR
 
