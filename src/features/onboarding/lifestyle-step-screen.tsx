@@ -15,7 +15,7 @@ import type {
   MatchImportance,
   OnboardingPreferences,
 } from '@/features/onboarding/onboarding-service';
-import { STORY_HREF } from '@/features/onboarding/steps';
+import { PHOTOS_HREF } from '@/features/onboarding/steps';
 import { useCompleteOnboardingStep, useSaveLifestyle } from '@/features/onboarding/use-onboarding';
 
 const TITLE = 'Mais um pouco sobre você';
@@ -41,7 +41,7 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
     preferences.religion_importance,
   );
   const saveLifestyle = useSaveLifestyle();
-  const completeStep = useCompleteOnboardingStep(STORY_HREF);
+  const completeStep = useCompleteOnboardingStep(PHOTOS_HREF);
   const submitting = useRef(false);
 
   function submit() {

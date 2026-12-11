@@ -4,7 +4,13 @@ import { Platform } from 'react-native';
 import { ensureLocationPermission } from '@/lib/permissions';
 
 export type CurrentLocationResult =
-  | { status: 'granted'; latitude: number; longitude: number; city: string | null }
+  | {
+      status: 'granted';
+      latitude: number;
+      longitude: number;
+      city: string | null;
+      region: string | null;
+    }
   | { status: 'denied' | 'blocked' | 'unavailable' };
 
 const POSITION_TIMEOUT_MS = 15_000;
@@ -75,6 +81,7 @@ export async function getCurrentLocation({
     const { coords } = await readPosition(timeoutMs);
     const { latitude, longitude } = coords;
     let city: string | null = null;
+    let region: string | null = null;
 
     // O Expo não oferece geocodificação reversa na web.
     if (reverseGeocode && Platform.OS !== 'web') {
@@ -84,6 +91,7 @@ export async function getCurrentLocation({
           GEOCODING_TIMEOUT_MS,
         );
         city = address?.city?.trim() || address?.subregion?.trim() || null;
+        region = address?.region ?? null;
       } catch {
         // Sem geocodificador ou sem rede, as coordenadas continuam utilizáveis.
       }
@@ -95,6 +103,7 @@ export async function getCurrentLocation({
       latitude: Number(latitude.toFixed(2)),
       longitude: Number(longitude.toFixed(2)),
       city,
+      region,
     };
   } catch {
     return { status: 'unavailable' };

@@ -2,7 +2,16 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, ProgressSteps, Screen, sizes, spacing, Text } from '@/design-system';
+import {
+  Button,
+  IconButton,
+  ProgressSteps,
+  Screen,
+  sizes,
+  spacing,
+  Text,
+  TextButton,
+} from '@/design-system';
 
 import { stepPosition, type OnboardingStepId } from '../steps';
 import { useIsEditingOnboarding } from '../use-onboarding';
@@ -14,6 +23,8 @@ type OnboardingStepProps = {
   children: ReactNode;
   /** Rótulo do botão principal. Padrão: "Salvar" em edição; "Continuar" no primeiro acesso. */
   actionLabel?: string;
+  actionDisabled?: boolean;
+  secondaryAction?: { label: string; onPress: () => void };
   onContinue: () => void;
   loading?: boolean;
 };
@@ -25,6 +36,8 @@ export function OnboardingStep({
   subtitle,
   children,
   actionLabel,
+  actionDisabled,
+  secondaryAction,
   onContinue,
   loading,
 }: OnboardingStepProps) {
@@ -67,8 +80,17 @@ export function OnboardingStep({
         <Button
           label={actionLabel ?? (isEditing ? 'Salvar' : 'Continuar')}
           loading={loading}
+          disabled={actionDisabled}
           onPress={onContinue}
         />
+        {!isEditing && secondaryAction ? (
+          <TextButton
+            label={secondaryAction.label}
+            onPress={secondaryAction.onPress}
+            disabled={loading || actionDisabled}
+            tone="muted"
+          />
+        ) : null}
       </View>
     </Screen>
   );
@@ -81,5 +103,5 @@ const styles = StyleSheet.create({
   counter: { flex: 1, textAlign: 'center' },
   header: { gap: spacing.xxs, marginTop: spacing.lg, marginBottom: spacing.lg },
   body: { gap: spacing.md },
-  footer: { flex: 1, justifyContent: 'flex-end', paddingTop: spacing.xl },
+  footer: { flex: 1, justifyContent: 'flex-end', paddingTop: spacing.xl, gap: spacing.xs },
 });

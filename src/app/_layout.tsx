@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { colors, showToast, ToastHost } from '@/design-system';
 import { onSessionExpired } from '@/lib/api/client';
 import { resetLocationSync } from '@/lib/location-sync';
+import { resetPhotoStore } from '@/lib/photos';
 import { queryClient } from '@/lib/query-client';
 import { resetSocialStore } from '@/lib/social';
 import { useLocationSyncOnForeground } from '@/lib/use-location-sync';
@@ -43,6 +44,7 @@ export default function RootLayout() {
     return onSessionExpired(() => {
       resetLocationSync();
       resetSocialStore();
+      resetPhotoStore();
       queryClient.clear();
       showToast({
         tone: 'error',

@@ -10,7 +10,8 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { colors, MAX_FONT_SCALE, radii, sizes, spacing, typography } from '../tokens';
+import { borderWidths, colors, MAX_FONT_SCALE, radii, sizes, spacing, typography } from '../tokens';
+import { Appear, StateLayer } from './motion-primitives';
 import { Text } from './text';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
@@ -24,6 +25,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   ref?: Ref<TextFieldRef>;
   /** Ícone decorativo à esquerda do texto. */
   icon?: ComponentProps<typeof Ionicons>['name'];
+  /** Ícone decorativo à direita; preserva o espaço reservado ao controle de senha. */
+  trailingIcon?: ComponentProps<typeof Ionicons>['name'];
   /** Torna o ícone um botão; sem esta prop, ele continua decorativo. */
   iconAction?: {
     onPress: () => void;
@@ -50,6 +53,7 @@ export function TextField({
   hideLabel = false,
   error,
   icon,
+  trailingIcon,
   iconAction,
   action,
   secureTextEntry,
@@ -99,11 +103,25 @@ export function TextField({
           !!icon && styles.inputWithIcon,
           !!icon && !!iconAction && styles.inputWithIconAction,
           isPassword && styles.inputWithToggle,
-          focused && styles.inputFocused,
+          !!trailingIcon && styles.inputWithToggle,
           !!error && styles.inputError,
           variant === 'pill' && styles.inputPill,
         ]}
       />
+      {variant === 'default' ? (
+        <StateLayer visible={focused && !error} style={styles.focusRing} />
+      ) : null}
+      {trailingIcon && !isPassword ? (
+        <View pointerEvents="none" style={styles.toggle}>
+          <Ionicons
+            name={trailingIcon}
+            size={sizes.fieldIcon}
+            color={colors.text}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+        </View>
+      ) : null}
       {icon && iconAction ? (
         <Pressable
           accessibilityRole="button"
@@ -185,9 +203,11 @@ export function TextField({
         input
       )}
       {error ? (
-        <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <Appear>
+          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </Appear>
       ) : null}
     </View>
   );
@@ -251,6 +271,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputWithToggle: { paddingRight: sizes.touchTarget },
-  inputFocused: { borderColor: colors.borderFocused },
+  // Contorno de foco sobreposto ao do campo, trocado por opacidade.
+  focusRing: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.field,
+    borderWidth: borderWidths.default,
+    borderColor: colors.borderFocused,
+  },
   inputError: { borderColor: colors.danger },
 });

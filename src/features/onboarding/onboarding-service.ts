@@ -1,8 +1,17 @@
 import { api } from '@/lib/api/client';
+import { CONTRACT_READY } from '@/lib/api/pending-contract';
+import {
+  getLocalVisibility,
+  getVisibilityGeneration,
+  setLocalVisibility,
+  type PhotoVisibility,
+} from '@/lib/photos';
 import { cepDigits } from '@/lib/viacep';
 
 // Contrato da OpenAPI do prosa-api em main, commit 0b12520 (2026-11-28).
-export type GenderIdentity = 'woman' | 'man' | 'non_binary';
+// PROPOSTA: prefer_not_to_say depende de CONTRACT_READY.genderPreferNotToSay.
+export type GenderIdentity = 'woman' | 'man' | 'non_binary' | 'prefer_not_to_say';
+export type { PhotoVisibility };
 export type RelationshipIntention = 'serious_relationship' | 'casual' | 'open_to_exploring';
 export type ChildSituation =
   'has_children' | 'wants_children' | 'does_not_want_children' | 'open_to_children';
@@ -35,6 +44,8 @@ export type OnboardingUser = {
   latitude: number | null;
   longitude: number | null;
   onboarding_completed: boolean;
+  photo_visibility: PhotoVisibility | null;
+  lifestyle_completed: boolean;
   story_completed: boolean;
   story_completed_at: string | null;
   preferences: OnboardingPreferences;
@@ -44,12 +55,18 @@ type AddressKey = 'postal_code' | 'street' | 'neighborhood' | 'city' | 'state';
 
 /**
  * A API devolve `preferences: null` enquanto a pessoa não salvou nenhuma preferência.
- * Versões anteriores podem omitir campos de endereço e a conclusão do onboarding e da narrativa.
+ * Versões anteriores podem omitir endereço, visibilidade e a conclusão das etapas.
  */
 type OnboardingResponse = {
   user: Omit<
     OnboardingUser,
-    'preferences' | AddressKey | 'onboarding_completed' | 'story_completed' | 'story_completed_at'
+    | 'preferences'
+    | AddressKey
+    | 'onboarding_completed'
+    | 'photo_visibility'
+    | 'lifestyle_completed'
+    | 'story_completed'
+    | 'story_completed_at'
   > & {
     preferences: OnboardingPreferences | null;
     postal_code?: string | null;
@@ -58,6 +75,8 @@ type OnboardingResponse = {
     city?: string | null;
     state?: string | null;
     onboarding_completed?: boolean;
+    photo_visibility?: PhotoVisibility | null;
+    lifestyle_completed?: boolean;
     story_completed?: boolean;
     story_completed_at?: string | null;
   };
@@ -80,11 +99,11 @@ export type ProfileInput = {
   nickname: string;
   birth_date: string;
   gender_identity: GenderIdentity;
-  postal_code: string;
-  street: string;
+  postal_code?: string | null;
+  street?: string | null;
   neighborhood?: string | null;
   city: string;
-  state: string;
+  state?: string | null;
   latitude?: number | null;
   longitude?: number | null;
 };
@@ -119,6 +138,10 @@ async function request(
     city: user.city ?? null,
     state: user.state ?? null,
     onboarding_completed: user.onboarding_completed ?? false,
+    photo_visibility: CONTRACT_READY.photoVisibility
+      ? (user.photo_visibility ?? null)
+      : (getLocalVisibility() ?? user.photo_visibility ?? null),
+    lifestyle_completed: user.lifestyle_completed ?? false,
     story_completed: user.story_completed ?? false,
     story_completed_at: user.story_completed_at ?? null,
   };
@@ -133,11 +156,15 @@ export function completeStory(): Promise<OnboardingUser> {
 }
 
 export function updateProfile(input: ProfileInput): Promise<OnboardingUser> {
-  const { postal_code, neighborhood, latitude, longitude, ...profile } = input;
+  const { postal_code, street, neighborhood, state, latitude, longitude, ...profile } = input;
   const body = {
     ...profile,
-    postal_code: cepDigits(postal_code),
-    neighborhood: neighborhood?.trim() || null,
+    ...(postal_code !== undefined
+      ? { postal_code: postal_code === null ? null : cepDigits(postal_code) }
+      : {}),
+    ...(street !== undefined ? { street } : {}),
+    ...(neighborhood !== undefined ? { neighborhood: neighborhood?.trim() || null } : {}),
+    ...(state !== undefined ? { state } : {}),
     ...(latitude !== undefined ? { latitude } : {}),
     ...(longitude !== undefined ? { longitude } : {}),
   };
@@ -150,4 +177,18 @@ export function updatePreferences(input: PreferencesInput): Promise<OnboardingUs
 
 export function updateLifestyle(input: LifestyleInput): Promise<OnboardingUser> {
   return request('/lifestyle', { method: 'PUT', body: input });
+}
+
+export async function updatePhotoVisibility(visibility: PhotoVisibility): Promise<OnboardingUser> {
+  if (CONTRACT_READY.photoVisibility) {
+    return request('/visibility', { method: 'PUT', body: { photo_visibility: visibility } });
+  }
+
+  const generation = getVisibilityGeneration();
+  const user = await fetchOnboarding();
+  if (generation !== getVisibilityGeneration()) {
+    throw new Error('Sua sessão mudou. Entre de novo para continuar.');
+  }
+  setLocalVisibility(visibility);
+  return { ...user, photo_visibility: visibility };
 }

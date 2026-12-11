@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/query-client';
 import { clearSession } from '@/lib/session';
+import { resetPhotoStore } from '@/lib/photos';
 import { basicsFromPreferences, resetSocialStore, type BasicPreferences } from '@/lib/social';
 
 type MyProfileResponse = {
@@ -60,6 +61,7 @@ export async function logout(): Promise<void> {
   }
   await clearSession();
   resetSocialStore();
+  resetPhotoStore();
   queryClient.clear();
   router.replace('/');
 }

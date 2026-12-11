@@ -60,6 +60,7 @@ Proposto, sem rota no back-end:
 
 - Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
 - Telas principais (2026-12-08): conversas, mensagens, enviar mensagem, iniciar conversa ("Conversar"), perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão) e fotos. O app usa uma implementação em memória em `src/lib/social/`, com o formato esperado da API; `SOCIAL_DEMO = __DEV__` limita as fixtures ao desenvolvimento: em produção as conversas começam vazias, perfis retornam `null` e iniciar conversa rejeita com `SocialUnavailableError` (“As conversas chegam em breve.”). Trocar pela API real deve mexer só em `src/lib/social/social-service.ts`. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
+- Onboarding v2 (2026-12-10): fotos próprias (`/v1/me/photos`), visibilidade das fotos (`PUT /v1/me/onboarding/visibility`), progresso (`lifestyle_completed`, `photos_count`) e gênero `prefer_not_to_say`. Contrato em [docs/contracts/onboarding-v2.md](../contracts/onboarding-v2.md); cada parte é ligada por `CONTRACT_READY` em `src/lib/api/pending-contract.ts` ([ADR 0017](0017-onboarding-em-cinco-etapas.md)).
 
 Confirmado para as telas principais (prosa-api main 39d1cb2, 2026-12-08):
 

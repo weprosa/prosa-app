@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
@@ -6,7 +6,6 @@ import {
   DateField,
   MAX_FONT_SCALE,
   Notice,
-  SelectField,
   showToast,
   sizes,
   spacing,
@@ -15,19 +14,19 @@ import {
   type TextFieldRef,
 } from '@/design-system';
 import { getCurrentLocation, type CurrentLocationResult } from '@/lib/location';
-import { cepDigits, formatCep, isCompleteCep, lookupCep } from '@/lib/viacep';
 
 import { OnboardingDataGate } from './components/onboarding-data-gate';
 import { OnboardingStep } from './components/onboarding-step';
 import { apiFieldErrors, showOnboardingError } from './onboarding-errors';
 import {
+  formatAge,
   GENDER_OPTIONS,
   INTEREST_OPTIONS,
   interestToTargetGenders,
   isBrazilianState,
   maximumBirthDate,
   minimumBirthDate,
-  STATE_OPTIONS,
+  stateFromRegion,
   targetGendersToInterest,
   type BrazilianState,
   type Interest,
@@ -37,38 +36,34 @@ import { PREFERENCES_HREF } from './steps';
 import { useCompleteOnboardingStep, useSaveProfile } from './use-onboarding';
 
 const TITLE = 'Seus dados';
-const SUBTITLE =
-  'Isso ajuda a gente a te mostrar pessoas compatíveis e quem está por perto. Seu endereço nunca aparece para outras pessoas.';
-const CEP_INCOMPLETE = 'Digite os 8 números do CEP.';
+const SUBTITLE = 'Isso ajuda a gente a te mostrar pessoas compatíveis.';
 
 type Coordinates = { latitude: number; longitude: number };
 type ProfileFields = {
   name: string;
   birthDate: string | null;
-  postalCode: string;
-  street: string;
-  neighborhood: string;
   city: string;
   state: BrazilianState | null;
   gender: GenderIdentity | null;
   interest: Interest | null;
   coordinates: Coordinates | null;
 };
-type Errors = Partial<Record<Exclude<keyof ProfileFields, 'coordinates'>, string>>;
+type Errors = Partial<Record<Exclude<keyof ProfileFields, 'coordinates' | 'state'>, string>>;
 
 const PROFILE_API_FIELDS = {
   nickname: 'name',
   birth_date: 'birthDate',
   gender_identity: 'gender',
-  postal_code: 'postalCode',
-  street: 'street',
-  neighborhood: 'neighborhood',
   city: 'city',
-  state: 'state',
+  target_genders: 'interest',
 } as const satisfies Record<string, keyof Errors>;
 
 function isValidBirthDate(value: string | null): value is string {
-  return !!value && value >= minimumBirthDate() && value <= maximumBirthDate();
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (value < minimumBirthDate() || value > maximumBirthDate()) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 export function ProfileStepScreen() {
@@ -83,17 +78,15 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
   const saveProfile = useSaveProfile();
   const completeStep = useCompleteOnboardingStep(PREFERENCES_HREF);
   const submitting = useRef(false);
-  const streetRef = useRef<TextFieldRef>(null);
-  const neighborhoodRef = useRef<TextFieldRef>(null);
   const cityRef = useRef<TextFieldRef>(null);
   const { fontScale } = useWindowDimensions();
-  const fieldLayout = { flexBasis: sizes.fieldMinWidth * Math.min(fontScale, MAX_FONT_SCALE) };
+  const scale = Math.min(fontScale, MAX_FONT_SCALE);
+  // Idade cabe "31 anos" e o chevron sem corte; a cidade fica com o resto da linha e as duas quebram juntas com fonte ampliada.
+  const fieldLayout = { flexBasis: (sizes.fieldMinWidth - spacing.sm) * scale };
+  const cityFieldLayout = { flexBasis: (sizes.fieldMinWidth + spacing.xl) * scale };
   const [fields, setFields] = useState<ProfileFields>(() => ({
     name: user.nickname ?? '',
     birthDate: user.birth_date,
-    postalCode: formatCep(user.postal_code ?? ''),
-    street: user.street ?? '',
-    neighborhood: user.neighborhood ?? '',
     city: user.city ?? '',
     state: user.state !== null && isBrazilianState(user.state) ? user.state : null,
     gender: user.gender_identity,
@@ -107,108 +100,18 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
   const [locating, setLocating] = useState(false);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const locationAsked = useRef(false);
-  const [searchingCep, setSearchingCep] = useState(false);
-  // Busca de CEP em andamento. Uma busca nova, a edição do CEP ou sair da tela a cancelam.
-  const cepLookup = useRef<AbortController | null>(null);
-  const { name, birthDate, postalCode, street, neighborhood, city, state, gender, interest } =
-    fields;
+  const { name, birthDate, city, state, gender, interest } = fields;
 
-  useEffect(() => {
-    return () => {
-      cepLookup.current?.abort();
-      cepLookup.current = null;
-    };
-  }, []);
-
-  function changeField<K extends Exclude<keyof ProfileFields, 'coordinates'>>(
+  function changeField<K extends Exclude<keyof ProfileFields, 'coordinates' | 'state'>>(
     key: K,
     value: ProfileFields[K],
   ) {
     setFields((current) => ({
       ...current,
       [key]: value,
-      ...(key === 'city' ? { coordinates: null } : {}),
+      ...(key === 'city' ? { coordinates: null, state: null } : {}),
     }));
     setErrors((current) => ({ ...current, [key]: undefined }));
-  }
-
-  function cancelCepLookup() {
-    cepLookup.current?.abort();
-    cepLookup.current = null;
-    setSearchingCep(false);
-  }
-
-  function changePostalCode(value: string) {
-    // O resultado de uma busca para outro CEP não vale mais.
-    if (cepDigits(value) !== cepDigits(postalCode)) cancelCepLookup();
-    changeField('postalCode', formatCep(value));
-  }
-
-  async function searchCep() {
-    // A localização também mexe na cidade: as duas não correm juntas (o teclado não respeita o botão).
-    if (submitting.current || locating) return;
-    if (!isCompleteCep(postalCode)) {
-      setErrors((current) => ({ ...current, postalCode: CEP_INCOMPLETE }));
-      return;
-    }
-
-    cepLookup.current?.abort();
-    const controller = new AbortController();
-    cepLookup.current = controller;
-    setSearchingCep(true);
-    try {
-      const result = await lookupCep(postalCode, { signal: controller.signal });
-      if (controller.signal.aborted) return;
-
-      if (result.status === 'found') {
-        const { address } = result;
-        const foundState = isBrazilianState(address.state) ? address.state : null;
-        setFields((current) => {
-          const nextState = foundState ?? current.state;
-          // Cidade e UF juntas: há cidades com o mesmo nome em estados diferentes.
-          const sameLocality =
-            current.city.trim() === address.city.trim() && current.state === nextState;
-          return {
-            ...current,
-            postalCode: address.cep,
-            // CEP de cidade pequena vem sem rua: só mantém a digitada se o lugar for o mesmo.
-            street: address.street || (sameLocality ? current.street : ''),
-            neighborhood: address.neighborhood || (sameLocality ? current.neighborhood : ''),
-            city: address.city,
-            state: nextState,
-            // Mesma regra da edição manual: lugar novo invalida as coordenadas antigas.
-            coordinates: sameLocality ? current.coordinates : null,
-          };
-        });
-        setErrors((current) => ({
-          ...current,
-          postalCode: undefined,
-          city: undefined,
-          ...(address.street ? { street: undefined } : {}),
-          ...(address.neighborhood ? { neighborhood: undefined } : {}),
-          ...(foundState ? { state: undefined } : {}),
-        }));
-        if (!address.street) streetRef.current?.focus();
-      } else if (result.status === 'not_found') {
-        setErrors((current) => ({
-          ...current,
-          postalCode: 'Não encontramos esse CEP. Confira os números ou preencha o endereço.',
-        }));
-      } else if (result.status === 'invalid') {
-        setErrors((current) => ({ ...current, postalCode: CEP_INCOMPLETE }));
-      } else {
-        showToast({
-          tone: 'error',
-          title:
-            'Não foi possível buscar o CEP agora. Confira sua internet ou preencha o endereço.',
-        });
-      }
-    } finally {
-      if (cepLookup.current === controller) {
-        cepLookup.current = null;
-        setSearchingCep(false);
-      }
-    }
   }
 
   async function locate(suggestCity = true): Promise<CurrentLocationResult> {
@@ -220,11 +123,21 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       );
       setLocationBlocked(result.status === 'blocked');
       if (result.status === 'granted') {
-        setFields((current) => ({
-          ...current,
-          coordinates: { latitude: result.latitude, longitude: result.longitude },
-          city: current.city.trim() ? current.city : (result.city ?? current.city),
-        }));
+        setFields((current) => {
+          const typedCity = current.city.trim();
+          const city = typedCity ? current.city : (result.city ?? current.city);
+          // A UF só acompanha a cidade da localização: cidade digitada à mão não ganha UF de outro lugar.
+          const sameCity =
+            !!result.city &&
+            city.trim().toLocaleLowerCase('pt-BR') ===
+              result.city.trim().toLocaleLowerCase('pt-BR');
+          return {
+            ...current,
+            coordinates: { latitude: result.latitude, longitude: result.longitude },
+            city,
+            state: sameCity ? stateFromRegion(result.region) : current.state,
+          };
+        });
         if (result.city) setErrors((current) => ({ ...current, city: undefined }));
       } else if (suggestCity && result.status !== 'blocked') {
         showToast({
@@ -250,12 +163,9 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
   }
 
   async function submit() {
-    if (submitting.current || locating || searchingCep || saveProfile.isPending) return;
+    if (submitting.current || locating || saveProfile.isPending) return;
     const next: Errors = {};
     const nickname = name.trim();
-    const postalDigits = cepDigits(postalCode);
-    const trimmedStreet = street.trim();
-    const trimmedNeighborhood = neighborhood.trim();
     const trimmedCity = city.trim();
     if (!nickname) next.name = 'Diga como você quer ser chamado.';
     else if (nickname.length < 2 || nickname.length > 100) {
@@ -264,28 +174,23 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
     if (!isValidBirthDate(birthDate)) {
       next.birthDate = 'Informe uma data válida. Você precisa ter 18 anos ou mais.';
     }
-    if (postalDigits.length !== 8) next.postalCode = CEP_INCOMPLETE;
-    if (!trimmedStreet) next.street = 'Informe sua rua ou avenida.';
-    else if (trimmedStreet.length < 2 || trimmedStreet.length > 150) {
-      next.street = 'Use de 2 a 150 caracteres.';
-    }
-    if (trimmedNeighborhood.length > 100) next.neighborhood = 'Use até 100 caracteres.';
     if (!trimmedCity) next.city = 'Informe sua cidade.';
     else if (trimmedCity.length < 2 || trimmedCity.length > 100) {
       next.city = 'Use de 2 a 100 caracteres.';
     }
-    if (!state) next.state = 'Escolha seu estado.';
     if (!gender) next.gender = 'Escolha uma opção.';
     if (!interest) next.interest = 'Escolha uma opção.';
     setErrors(next);
-    if (Object.keys(next).length > 0 || !birthDate || !state || !gender || !interest) return;
+    if (Object.keys(next).length > 0 || !birthDate || !gender || !interest) return;
 
     submitting.current = true;
     let position = fields.coordinates;
+    let resolvedState = state;
     if (!position && !locationAsked.current) {
       const result = await locate(false);
       if (result.status === 'granted') {
         position = { latitude: result.latitude, longitude: result.longitude };
+        if (result.region) resolvedState = stateFromRegion(result.region);
       }
     }
 
@@ -294,11 +199,8 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         nickname,
         birth_date: birthDate,
         gender_identity: gender,
-        postal_code: postalDigits,
-        street: trimmedStreet,
-        neighborhood: trimmedNeighborhood || null,
         city: trimmedCity,
-        state,
+        ...(resolvedState ? { state: resolvedState } : {}),
         // O PUT sem coordenadas apaga as salvas no servidor. Por isso sempre mandamos o par:
         // as já salvas (cidade intacta), as lidas agora, ou null quando a cidade mudou à mão.
         latitude: position?.latitude ?? null,
@@ -329,7 +231,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       title={TITLE}
       subtitle={SUBTITLE}
       onContinue={() => void submit()}
-      loading={locating || searchingCep || saveProfile.isPending}
+      loading={locating || saveProfile.isPending}
     >
       <TextField
         label="Nome"
@@ -342,66 +244,24 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         textContentType="givenName"
         keyboardType="default"
         returnKeyType="next"
-      />
-      <DateField
-        label="Nascimento"
-        placeholder="dd/mm/aaaa"
-        value={birthDate}
-        onChange={(value) => changeField('birthDate', value)}
-        minimumDate={minimumBirthDate()}
-        maximumDate={maximumBirthDate()}
-        error={errors.birthDate}
-      />
-      <TextField
-        label="CEP"
-        placeholder="00000-000"
-        value={postalCode}
-        onChangeText={changePostalCode}
-        onSubmitEditing={() => void searchCep()}
-        error={errors.postalCode}
-        action={{
-          icon: 'search-outline',
-          accessibilityLabel: 'Buscar endereço pelo CEP',
-          onPress: () => void searchCep(),
-          busy: searchingCep,
-          disabled: locating || saveProfile.isPending,
-        }}
-        keyboardType="number-pad"
-        maxLength={9}
-        autoComplete="postal-code"
-        textContentType="postalCode"
-        returnKeyType="search"
-      />
-      <TextField
-        ref={streetRef}
-        label="Logradouro"
-        placeholder="Rua ou avenida, sem o número"
-        value={street}
-        onChangeText={(value) => changeField('street', value)}
-        onSubmitEditing={() => neighborhoodRef.current?.focus()}
-        error={errors.street}
-        autoCapitalize="words"
-        keyboardType="default"
-        returnKeyType="next"
-        maxLength={150}
-      />
-      <TextField
-        ref={neighborhoodRef}
-        label="Bairro (opcional)"
-        placeholder="Seu bairro"
-        value={neighborhood}
-        onChangeText={(value) => changeField('neighborhood', value)}
         onSubmitEditing={() => cityRef.current?.focus()}
-        error={errors.neighborhood}
-        autoCapitalize="words"
-        autoComplete="postal-address-dependent-locality"
-        textContentType="sublocality"
-        keyboardType="default"
-        returnKeyType="next"
-        maxLength={100}
       />
       <View style={styles.row}>
         <View style={[styles.field, fieldLayout]}>
+          <DateField
+            label="Idade"
+            placeholder="Idade"
+            trailingIcon="chevron"
+            formatValue={formatAge}
+            pickerTitle="Data de nascimento"
+            value={birthDate}
+            onChange={(value) => changeField('birthDate', value)}
+            minimumDate={minimumBirthDate()}
+            maximumDate={maximumBirthDate()}
+            error={errors.birthDate}
+          />
+        </View>
+        <View style={[styles.field, cityFieldLayout]}>
           <TextField
             ref={cityRef}
             label="Cidade"
@@ -411,7 +271,7 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
               accessibilityLabel: 'Usar minha localização para preencher a cidade',
               onPress: () => void locate(),
               busy: locating,
-              disabled: searchingCep || saveProfile.isPending,
+              disabled: saveProfile.isPending,
             }}
             value={city}
             onChangeText={(value) => changeField('city', value)}
@@ -421,16 +281,6 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
             textContentType="addressCity"
             keyboardType="default"
             returnKeyType="done"
-          />
-        </View>
-        <View style={[styles.field, fieldLayout]}>
-          <SelectField
-            label="Estado"
-            placeholder="Escolha"
-            options={STATE_OPTIONS}
-            value={state}
-            onChange={(value) => changeField('state', value)}
-            error={errors.state}
           />
         </View>
       </View>

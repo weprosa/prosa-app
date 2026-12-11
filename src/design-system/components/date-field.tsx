@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidths, colors, radii, sizes, spacing } from '../tokens';
 import { Button } from './button';
+import { Appear, StateLayer } from './motion-primitives';
 import { Text } from './text';
 import { TextButton } from './text-button';
 import { TextField } from './text-field';
@@ -20,6 +21,10 @@ export type DateFieldProps = {
   minimumDate?: string;
   maximumDate?: string;
   error?: string;
+  formatValue?: (value: string) => string;
+  trailingIcon?: 'calendar' | 'chevron';
+  /** Título da folha no iOS; também identifica o seletor na dica acessível. */
+  pickerTitle?: string;
 };
 
 function parseLocalDate(value: string | null | undefined): Date | undefined {
@@ -60,7 +65,10 @@ function WebDateField({
   minimumDate,
   maximumDate,
   error,
+  formatValue,
+  trailingIcon,
 }: DateFieldProps) {
+  const [focused, setFocused] = useState(false);
   const selected = parseLocalDate(value);
   const formatted = selected ? displayDate(selected) : '';
   const [input, setInput] = useState({ value, text: formatted });
@@ -87,8 +95,17 @@ function WebDateField({
     <TextField
       label={label}
       placeholder={placeholder}
-      value={text}
-      icon="calendar-outline"
+      value={!focused && selected && value && formatValue ? formatValue(value) : text}
+      icon={trailingIcon ? undefined : 'calendar-outline'}
+      trailingIcon={
+        trailingIcon === 'chevron'
+          ? 'chevron-down'
+          : trailingIcon === 'calendar'
+            ? 'calendar-outline'
+            : undefined
+      }
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       keyboardType="number-pad"
       inputMode="numeric"
       autoComplete="off"
@@ -125,6 +142,9 @@ export function DateField({
   minimumDate,
   maximumDate,
   error,
+  formatValue,
+  trailingIcon,
+  pickerTitle,
 }: DateFieldProps) {
   const [draft, setDraft] = useState<Date | null>(null);
   const insets = useSafeAreaInsets();
@@ -133,6 +153,7 @@ export function DateField({
   const minimum = parseLocalDate(minimumDate);
   const maximum = parseLocalDate(maximumDate);
   const open = draft !== null;
+  const displayValue = selected && value ? (formatValue?.(value) ?? displayDate(selected)) : '';
 
   function close() {
     setDraft(null);
@@ -186,6 +207,8 @@ export function DateField({
         minimumDate={minimumDate}
         maximumDate={maximumDate}
         error={error}
+        formatValue={formatValue}
+        trailingIcon={trailingIcon}
       />
     );
   }
@@ -195,22 +218,25 @@ export function DateField({
       <Text variant="label">{label}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected ? displayDate(selected) : 'não escolhida'}`}
-        accessibilityHint={error ?? 'Abre o seletor de data.'}
+        accessibilityLabel={`${label}: ${selected ? displayValue : 'não escolhida'}`}
+        accessibilityHint={
+          error ??
+          (pickerTitle ? `Abre o seletor de data: ${pickerTitle}.` : 'Abre o seletor de data.')
+        }
         accessibilityState={{ expanded: open }}
         onPress={showPicker}
         style={({ pressed }) => [
           styles.field,
           pressed && styles.pressed,
-          open && styles.fieldFocused,
           !!error && styles.fieldError,
         ]}
       >
+        <StateLayer visible={open && !error} style={styles.focusRing} />
         <Text color={selected ? 'text' : 'textPlaceholder'} numberOfLines={1} style={styles.value}>
-          {selected ? displayDate(selected) : placeholder}
+          {selected ? displayValue : placeholder}
         </Text>
         <Ionicons
-          name="calendar-outline"
+          name={trailingIcon === 'chevron' ? 'chevron-down' : 'calendar-outline'}
           size={sizes.fieldIcon}
           color={colors.text}
           accessible={false}
@@ -218,9 +244,11 @@ export function DateField({
         />
       </Pressable>
       {error ? (
-        <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <Appear>
+          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </Appear>
       ) : null}
 
       {Platform.OS === 'android' ? (
@@ -246,7 +274,7 @@ export function DateField({
             >
               <View style={styles.sheetHeader}>
                 <Text variant="label" accessibilityRole="header" style={styles.title}>
-                  {label}
+                  {pickerTitle ?? label}
                 </Text>
                 <TextButton label="Cancelar" onPress={close} />
               </View>
@@ -280,7 +308,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  fieldFocused: { borderColor: colors.borderFocused },
+  // Contorno de aberto sobreposto à borda do campo, trocado por opacidade.
+  focusRing: {
+    position: 'absolute',
+    top: -borderWidths.default,
+    right: -borderWidths.default,
+    bottom: -borderWidths.default,
+    left: -borderWidths.default,
+    borderRadius: radii.field,
+    borderWidth: borderWidths.default,
+    borderColor: colors.borderFocused,
+  },
   fieldError: { borderColor: colors.danger },
   value: { flex: 1 },
   pressed: { backgroundColor: colors.backgroundPressed },

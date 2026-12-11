@@ -20,6 +20,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0014](0014-sincronizacao-de-localizacao.md)  | Sincronização de localização                  | Proposto |
 | [0015](0015-recaptcha-no-cadastro.md)         | reCAPTCHA no cadastro                         | Aceito   |
 | [0016](0016-foto-desfocada-antes-do-match.md) | Foto desfocada antes do match                 | Proposto |
+| [0017](0017-onboarding-em-cinco-etapas.md)    | Onboarding em cinco etapas                    | Proposto |
 
 ## Como criar um ADR
 

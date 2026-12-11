@@ -7,16 +7,19 @@ import {
 } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
+import { getVisibilityGeneration } from '@/lib/photos';
 import { paramString } from '@/lib/route-params';
 
 import {
   fetchOnboarding,
   updateLifestyle,
+  updatePhotoVisibility,
   updatePreferences,
   updateProfile,
   type GenderIdentity,
   type LifestyleInput,
   type OnboardingUser,
+  type PhotoVisibility,
   type PreferencesInput,
   type ProfileInput,
 } from '@/features/onboarding/onboarding-service';
@@ -127,6 +130,25 @@ export function useSaveLifestyle(): UseMutationResult<OnboardingUser, Error, Lif
   return useMutation({
     mutationFn: updateLifestyle,
     onSuccess: (user) => {
+      queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
+    },
+  });
+}
+
+export function useSavePhotoVisibility(): UseMutationResult<
+  OnboardingUser,
+  Error,
+  PhotoVisibility,
+  number
+> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updatePhotoVisibility,
+    // Guarda a sessão do início: uma resposta que chega depois de trocar de conta não entra no cache.
+    onMutate: () => getVisibilityGeneration(),
+    onSuccess: (user, _visibility, generation) => {
+      if (generation !== getVisibilityGeneration()) return;
       queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
     },
   });
