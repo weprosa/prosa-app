@@ -6,15 +6,20 @@ import { PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-d
 import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display/600SemiBold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { router, Stack, usePathname } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { colors, showToast, ToastHost } from '@/design-system';
+import {
+  ONBOARDING_STEP_ROUTES,
+  useStepTransitionOptions,
+} from '@/features/onboarding/components/step-transition';
 import { onSessionExpired } from '@/lib/api/client';
 import { resetLocationSync } from '@/lib/location-sync';
+import { resetTo } from '@/lib/navigation';
 import { resetPhotoStore } from '@/lib/photos';
 import { queryClient } from '@/lib/query-client';
 import { resetSocialStore } from '@/lib/social';
@@ -24,6 +29,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   useLocationSyncOnForeground();
+  const stepTransition = useStepTransitionOptions();
   const pathname = usePathname();
   // Importar cada peso pelo subcaminho mantém fora do bundle os pesos não usados.
   const [fontsLoaded, fontError] = useFonts({
@@ -51,7 +57,7 @@ export default function RootLayout() {
         title: 'Sua sessão expirou',
         message: 'Entre de novo para continuar.',
       });
-      router.replace('/sign-in');
+      resetTo('/sign-in');
     });
   }, []);
 
@@ -66,7 +72,11 @@ export default function RootLayout() {
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
           }}
-        />
+        >
+          {ONBOARDING_STEP_ROUTES.map((name) => (
+            <Stack.Screen key={name} name={name} options={stepTransition} />
+          ))}
+        </Stack>
         <ToastHost />
       </QueryClientProvider>
     </GestureHandlerRootView>

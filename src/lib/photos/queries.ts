@@ -13,7 +13,7 @@ import {
   listMyPhotos,
   uploadMyPhoto,
 } from './photos-service';
-import type { PickedPhoto, ProfilePhoto } from './types';
+import { SessionChangedError, type PickedPhoto, type ProfilePhoto } from './types';
 
 export const photosQueryKey = ['me', 'photos'] as const;
 
@@ -22,7 +22,7 @@ const mutationGenerations = new WeakMap<MutationFunctionContext, number>();
 
 function assertCurrentMutation(context: MutationFunctionContext): void {
   if (mutationGenerations.get(context) !== getPhotoStoreGeneration()) {
-    throw new Error('Sua sessão mudou. Entre de novo para continuar.');
+    throw new SessionChangedError();
   }
 }
 

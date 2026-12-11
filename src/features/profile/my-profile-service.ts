@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 
 import { api } from '@/lib/api/client';
+import { resetTo } from '@/lib/navigation';
 import { queryClient } from '@/lib/query-client';
 import { clearSession } from '@/lib/session';
 import { resetPhotoStore } from '@/lib/photos';
@@ -63,5 +63,5 @@ export async function logout(): Promise<void> {
   resetSocialStore();
   resetPhotoStore();
   queryClient.clear();
-  router.replace('/');
+  resetTo('/');
 }

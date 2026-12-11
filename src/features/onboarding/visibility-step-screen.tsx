@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -29,20 +30,28 @@ export function VisibilityStepScreen() {
 function VisibilityForm({ user }: { user: OnboardingUser }) {
   const [visibility, setVisibility] = useState<PhotoVisibility | null>(user.photo_visibility);
   const saveVisibility = useSavePhotoVisibility();
-  const completeStep = useCompleteOnboardingStep(STORY_HREF);
+  // Conta antiga que já fez a narrativa e só voltou para escolher a visibilidade segue para o Início.
+  const { completeStep, navigating } = useCompleteOnboardingStep(
+    user.story_completed ? '/home' : STORY_HREF,
+  );
   const submitting = useRef(false);
   const photos = useMyPhotos();
   const { fontScale } = useWindowDimensions();
   const cardLayout = { flexBasis: sizes.fieldMinWidth * Math.min(fontScale, MAX_FONT_SCALE) };
   const name = user.nickname?.trim() || 'Você';
-  const mainPhoto = photos.data?.find((photo) => photo.position === 0);
+  // A principal é a de menor posição, mesmo que a numeração do servidor não comece em 0.
+  const mainPhoto = [...(photos.data ?? [])].sort((a, b) => a.position - b.position)[0];
 
   function selectVisibility(value: PhotoVisibility) {
-    if (!submitting.current) setVisibility(value);
+    if (submitting.current || saveVisibility.isPending || navigating || value === visibility)
+      return;
+    setVisibility(value);
+    // Sem suporte (web, simulador), o háptico só não acontece.
+    Haptics.selectionAsync().catch(() => undefined);
   }
 
   function submit() {
-    if (!visibility || submitting.current || saveVisibility.isPending) return;
+    if (!visibility || submitting.current || saveVisibility.isPending || navigating) return;
     submitting.current = true;
     saveVisibility.mutate(visibility, {
       onSuccess: completeStep,
@@ -60,7 +69,7 @@ function VisibilityForm({ user }: { user: OnboardingUser }) {
       subtitle={SUBTITLE}
       onContinue={submit}
       actionDisabled={visibility === null}
-      loading={saveVisibility.isPending}
+      loading={saveVisibility.isPending || navigating}
     >
       <View accessibilityRole="radiogroup" accessibilityLabel={TITLE} style={styles.choices}>
         <ChoiceCard

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ChipGroup, SelectField, spacing } from '@/design-system';
+import { ChipGroup, SelectField, showToast, spacing } from '@/design-system';
 import { OnboardingDataGate } from '@/features/onboarding/components/onboarding-data-gate';
 import { OnboardingStep } from '@/features/onboarding/components/onboarding-step';
 import { showOnboardingError } from '@/features/onboarding/onboarding-errors';
@@ -15,6 +15,7 @@ import type {
   MatchImportance,
   OnboardingPreferences,
 } from '@/features/onboarding/onboarding-service';
+import { useReligions } from '@/features/onboarding/religions';
 import { PHOTOS_HREF } from '@/features/onboarding/steps';
 import { useCompleteOnboardingStep, useSaveLifestyle } from '@/features/onboarding/use-onboarding';
 
@@ -36,17 +37,53 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
   const [smokingFrequency, setSmokingFrequency] = useState<LifestyleFrequency | null>(
     preferences.smoking_frequency,
   );
-  const [religionId, setReligionId] = useState<number | null>(preferences.religion?.id ?? null);
+  // O nome mantém a seleção da reserva visual quando o catálogo chega com outros IDs.
+  const [religionName, setReligionName] = useState<string | null>(
+    preferences.religion?.name ?? null,
+  );
   const [religionImportance, setReligionImportance] = useState<MatchImportance | null>(
     preferences.religion_importance,
   );
   const saveLifestyle = useSaveLifestyle();
-  const completeStep = useCompleteOnboardingStep(PHOTOS_HREF);
+  const { completeStep, navigating } = useCompleteOnboardingStep(PHOTOS_HREF);
   const submitting = useRef(false);
+  const religions = useReligions();
+  const [resolvingReligion, setResolvingReligion] = useState(false);
+  const religionOptions = religions.data
+    ? religions.data.map(({ name }) => ({ value: name, label: name }))
+    : RELIGION_OPTIONS.map(({ label }) => ({ value: label, label }));
 
-  function submit() {
-    if (submitting.current || saveLifestyle.isPending) return;
+  async function submit() {
+    if (submitting.current || saveLifestyle.isPending || navigating) return;
     submitting.current = true;
+    let religionId: number | null = null;
+    if (religionName !== null) {
+      // Sem catálogo (a lista exibida é a reserva local), busca de novo uma vez: só um ID
+      // confirmado pelo servidor é enviado.
+      setResolvingReligion(true);
+      const catalog = religions.data ?? (await religions.refetch()).data;
+      setResolvingReligion(false);
+      const religion = catalog?.find(({ name }) => name === religionName);
+      if (!religion) {
+        submitting.current = false;
+        showToast(
+          catalog
+            ? {
+                tone: 'error',
+                title: 'Essa religião não está disponível.',
+                message: 'Escolha outra opção ou “Prefiro não informar” para seguir.',
+              }
+            : {
+                tone: 'error',
+                title: 'Não conseguimos salvar sua religião agora.',
+                message:
+                  'Confira sua internet e toque em Continuar de novo, ou escolha “Prefiro não informar” para seguir. Dá para mudar depois no seu perfil.',
+              },
+        );
+        return;
+      }
+      religionId = religion.id;
+    }
     saveLifestyle.mutate(
       {
         // A atualização é parcial: null explícito limpa o campo no servidor.
@@ -70,8 +107,8 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
       step="lifestyle"
       title={TITLE}
       subtitle={SUBTITLE}
-      onContinue={submit}
-      loading={saveLifestyle.isPending}
+      onContinue={() => void submit()}
+      loading={resolvingReligion || saveLifestyle.isPending || navigating}
     >
       <View style={styles.fields}>
         <ChipGroup
@@ -92,9 +129,9 @@ function LifestyleForm({ preferences }: { preferences: OnboardingPreferences }) 
           clearLabel="Prefiro não informar"
           label="Religião (opcional)"
           placeholder="Selecione"
-          options={RELIGION_OPTIONS}
-          value={religionId}
-          onChange={setReligionId}
+          options={religionOptions}
+          value={religionName}
+          onChange={setReligionName}
         />
         <ChipGroup
           allowDeselect

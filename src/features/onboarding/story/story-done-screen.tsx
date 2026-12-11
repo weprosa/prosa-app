@@ -1,15 +1,17 @@
 import { Image } from 'expo-image';
-import { router, Stack, useIsFocused } from 'expo-router';
+import { Stack, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 
 import { Button, Notice, Screen, showToast, spacing, Text, TextButton } from '@/design-system';
 import { syncLocation } from '@/lib/location-sync';
+import { resetTo } from '@/lib/navigation';
 
 const ILLUSTRATION = { width: 136, height: 96 };
-const CITY_FALLBACK_MESSAGE = 'Sem sua localização, vamos usar a cidade do seu perfil.';
+const LOCATION_LIMITED_MESSAGE =
+  'Sem sua localização, você pode ficar sem sugestões. Você pode liberar o acesso depois nos Ajustes.';
 const LOCATION_RETRY_MESSAGE =
-  'Não deu para ler ou enviar sua localização agora. Vamos tentar de novo quando você abrir o app.';
+  'Não conseguimos salvar sua localização agora. Você pode ficar sem sugestões. Tente de novo mais tarde.';
 
 export function StoryDoneScreen() {
   const isFocused = useIsFocused();
@@ -36,8 +38,7 @@ export function StoryDoneScreen() {
         message,
       });
     }
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/home');
+    resetTo('/home');
   }
 
   async function viewMatches() {
@@ -60,12 +61,13 @@ export function StoryDoneScreen() {
           completeOnboarding();
           break;
         case 'denied':
-          completeOnboarding(CITY_FALLBACK_MESSAGE);
+          completeOnboarding(LOCATION_LIMITED_MESSAGE);
           break;
         case 'blocked':
           break;
         case 'unavailable':
         case 'failed':
+        case 'not-sent':
           completeOnboarding(LOCATION_RETRY_MESSAGE);
           break;
       }
@@ -111,7 +113,7 @@ export function StoryDoneScreen() {
           <View accessibilityLiveRegion="polite">
             <Notice
               icon="location-outline"
-              message="Sua localização está desligada nos Ajustes. Você pode permitir o acesso ou continuar usando a cidade do seu perfil."
+              message="Sua localização está desligada nos Ajustes. Sem ela, você pode ficar sem sugestões. Você pode liberar o acesso agora ou depois."
             />
             <TextButton
               label="Abrir Ajustes"
@@ -131,7 +133,7 @@ export function StoryDoneScreen() {
             label="Continuar sem localização"
             disabled={locating}
             onPress={() => {
-              if (!locationRequest.current) completeOnboarding(CITY_FALLBACK_MESSAGE);
+              if (!locationRequest.current) completeOnboarding(LOCATION_LIMITED_MESSAGE);
             }}
           />
         ) : null}

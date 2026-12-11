@@ -6,11 +6,13 @@ import {
   setLocalVisibility,
   type PhotoVisibility,
 } from '@/lib/photos';
+import { SessionChangedError } from '@/lib/photos/types';
 import { cepDigits } from '@/lib/viacep';
 
 // Contrato da OpenAPI do prosa-api em main, commit 0b12520 (2026-11-28).
 // PROPOSTA: prefer_not_to_say depende de CONTRACT_READY.genderPreferNotToSay.
 export type GenderIdentity = 'woman' | 'man' | 'non_binary' | 'prefer_not_to_say';
+export type TargetGender = Exclude<GenderIdentity, 'prefer_not_to_say'>;
 export type { PhotoVisibility };
 export type RelationshipIntention = 'serious_relationship' | 'casual' | 'open_to_exploring';
 export type ChildSituation =
@@ -19,7 +21,7 @@ export type LifestyleFrequency = 'never' | 'social' | 'frequent';
 export type MatchImportance = 'low' | 'medium' | 'high';
 
 export type OnboardingPreferences = {
-  target_genders: GenderIdentity[] | null;
+  target_genders: TargetGender[] | null;
   relationship_intention: RelationshipIntention | null;
   target_child_situation: ChildSituation | null;
   minimum_age: number | null;
@@ -99,11 +101,11 @@ export type ProfileInput = {
   nickname: string;
   birth_date: string;
   gender_identity: GenderIdentity;
-  postal_code?: string | null;
-  street?: string | null;
+  postal_code: string;
+  street: string;
   neighborhood?: string | null;
   city: string;
-  state?: string | null;
+  state: string;
   latitude?: number | null;
   longitude?: number | null;
 };
@@ -112,7 +114,7 @@ export type PreferencesInput = {
   minimum_age: number;
   maximum_age: number;
   maximum_distance_km: number;
-  target_genders: GenderIdentity[];
+  target_genders: TargetGender[];
   relationship_intention: RelationshipIntention;
   target_child_situation: ChildSituation;
 };
@@ -156,15 +158,11 @@ export function completeStory(): Promise<OnboardingUser> {
 }
 
 export function updateProfile(input: ProfileInput): Promise<OnboardingUser> {
-  const { postal_code, street, neighborhood, state, latitude, longitude, ...profile } = input;
+  const { postal_code, neighborhood, latitude, longitude, ...profile } = input;
   const body = {
     ...profile,
-    ...(postal_code !== undefined
-      ? { postal_code: postal_code === null ? null : cepDigits(postal_code) }
-      : {}),
-    ...(street !== undefined ? { street } : {}),
-    ...(neighborhood !== undefined ? { neighborhood: neighborhood?.trim() || null } : {}),
-    ...(state !== undefined ? { state } : {}),
+    postal_code: cepDigits(postal_code),
+    neighborhood: neighborhood?.trim() || null,
     ...(latitude !== undefined ? { latitude } : {}),
     ...(longitude !== undefined ? { longitude } : {}),
   };
@@ -187,7 +185,7 @@ export async function updatePhotoVisibility(visibility: PhotoVisibility): Promis
   const generation = getVisibilityGeneration();
   const user = await fetchOnboarding();
   if (generation !== getVisibilityGeneration()) {
-    throw new Error('Sua sessão mudou. Entre de novo para continuar.');
+    throw new SessionChangedError();
   }
   setLocalVisibility(visibility);
   return { ...user, photo_visibility: visibility };

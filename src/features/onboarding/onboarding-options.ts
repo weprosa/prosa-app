@@ -7,6 +7,7 @@ import type {
   LifestyleFrequency,
   MatchImportance,
   RelationshipIntention,
+  TargetGender,
 } from '@/features/onboarding/onboarding-service';
 
 export const GENDER_OPTIONS = [
@@ -26,19 +27,18 @@ export const INTEREST_OPTIONS = [
   { value: 'everyone', label: 'Todos' },
 ] as const satisfies readonly ChipOption<Interest>[];
 
-export function interestToTargetGenders(interest: Interest): GenderIdentity[] {
+export function interestToTargetGenders(interest: Interest): TargetGender[] {
   if (interest === 'men') return ['man'];
   if (interest === 'women') return ['woman'];
   return ['woman', 'man', 'non_binary'];
 }
 
-export function targetGendersToInterest(
-  genders: readonly GenderIdentity[] | null,
-): Interest | null {
+export function targetGendersToInterest(genders: readonly TargetGender[] | null): Interest | null {
   if (!genders?.length) return null;
   if (genders.length === 1 && genders[0] === 'man') return 'men';
   if (genders.length === 1 && genders[0] === 'woman') return 'women';
-  // A interface reúne as demais combinações válidas da API em "Todos".
+  // O controle mostra "Todos" para as demais combinações; o formulário preserva
+  // a seleção original da API até a pessoa alterar este controle.
   return 'everyone';
 }
 
@@ -67,7 +67,8 @@ export const IMPORTANCE_OPTIONS = [
   { value: 'high', label: 'Muito' },
 ] as const satisfies readonly ChipOption<MatchImportance>[];
 
-// Lista provisória: espelha o ReligionSeeder do back até existir um GET de catálogo.
+// Reserva visual durante o carregamento ou falha do GET público /v1/religions.
+// Os IDs abaixo não são estáveis: só envie IDs resolvidos pelo catálogo carregado.
 export const RELIGION_OPTIONS = [
   { value: 1, label: 'Católica' },
   { value: 2, label: 'Evangélica' },

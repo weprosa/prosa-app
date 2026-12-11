@@ -30,7 +30,7 @@ export function ProfilePreviewCard({
   privatePhotos = false,
 }: ProfilePreviewCardProps) {
   const initial = name.trim().charAt(0).toLocaleUpperCase('pt-BR');
-  const identity = birthDate ? `${name}, ${ageFromBirthDate(birthDate)}` : name;
+  const age = birthDate ? ageFromBirthDate(birthDate) : null;
 
   return (
     <View
@@ -73,9 +73,17 @@ export function ProfilePreviewCard({
         )}
         {/* Nome e cidade sobre a imagem, numa faixa escura que garante o contraste. */}
         <View style={styles.identity}>
-          <Text variant="heading" color="textOnInverse" numberOfLines={1}>
-            {identity}
-          </Text>
+          {/* Nome longo encolhe com reticências; a idade fica sempre visível ao lado. */}
+          <View style={styles.identityLine}>
+            <Text variant="heading" color="textOnInverse" numberOfLines={1} style={styles.name}>
+              {name}
+            </Text>
+            {age !== null ? (
+              <Text variant="heading" color="textOnInverse" numberOfLines={1}>
+                {`, ${age}`}
+              </Text>
+            ) : null}
+          </View>
           <LocationLabel city={city} tone="inverse" align="start" />
         </View>
       </View>
@@ -119,4 +127,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   identity: { backgroundColor: colors.scrim, padding: spacing.xs, gap: spacing.hairline },
+  identityLine: { flexDirection: 'row' },
+  name: { flexShrink: 1 },
 });

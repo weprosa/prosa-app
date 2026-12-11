@@ -36,18 +36,31 @@ export function stepPosition(id: OnboardingStepId) {
   };
 }
 
+/**
+ * Contas que já concluíram o onboarding não precisam preencher o endereço retroativamente.
+ * Só a visibilidade pendente, quando contratada, vem antes da narrativa ou do Início.
+ * Para quem ainda está no fluxo: perfil/interesse → estilo de vida → fotos → narrativa/Início.
+ */
 export function nextOnboardingHref(user: OnboardingUser) {
+  if (user.onboarding_completed === true) {
+    if (CONTRACT_READY.photoVisibility && user.photo_visibility === null) return PHOTOS_HREF;
+    return user.story_completed ? '/home' : STORY_HREF;
+  }
+
   const { preferences } = user;
   const profileIncomplete =
     !user.nickname?.trim() ||
     !user.birth_date?.trim() ||
     !user.gender_identity?.trim() ||
-    !user.city?.trim();
+    !user.city?.trim() ||
+    !user.postal_code?.trim() ||
+    !user.street?.trim() ||
+    !user.state?.trim();
 
   // O interesse da etapa 1 só é persistido ao salvar as preferências na etapa 2.
   if (profileIncomplete || preferences.relationship_intention === null) return PROFILE_HREF;
 
-  if (!user.lifestyle_completed && !user.onboarding_completed) return LIFESTYLE_HREF;
+  if (!user.lifestyle_completed) return LIFESTYLE_HREF;
 
   if (user.photo_visibility === null && CONTRACT_READY.photoVisibility) return PHOTOS_HREF;
 
