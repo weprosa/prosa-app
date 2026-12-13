@@ -1,7 +1,5 @@
 import type { Href } from 'expo-router';
 
-import { CONTRACT_READY } from '@/lib/api/pending-contract';
-
 import type { OnboardingUser } from '@/features/onboarding/onboarding-service';
 
 export const PROFILE_HREF = '/onboarding/profile' as const satisfies Href;
@@ -37,13 +35,18 @@ export function stepPosition(id: OnboardingStepId) {
 }
 
 /**
- * Contas que já concluíram o onboarding não precisam preencher o endereço retroativamente.
- * Só a visibilidade pendente, quando contratada, vem antes da narrativa ou do Início.
- * Para quem ainda está no fluxo: perfil/interesse → estilo de vida → fotos → narrativa/Início.
+ * Retomada, parando na primeira condição atendida:
+ * 1. Concluiu: sem visibilidade escolhida (contas antigas) → fotos; senão narrativa ou Início.
+ *    Contas concluídas não voltam à etapa 1 por falta de endereço.
+ * 2. Perfil/endereço incompleto ou interesse ainda não salvo → etapa 1.
+ * 3. Estilo de vida não salvo → etapa 3.
+ * 4. Visibilidade não escolhida → etapa 4 (fotos são opcionais; a 4 leva à 5).
+ * 5. Visibilidade escolhida, mas a conclusão não foi confirmada → etapa 5, que conclui de novo.
+ * A narrativa só abre depois de o servidor marcar a conclusão: antes disso ele a recusa.
  */
 export function nextOnboardingHref(user: OnboardingUser) {
   if (user.onboarding_completed === true) {
-    if (CONTRACT_READY.photoVisibility && user.photo_visibility === null) return PHOTOS_HREF;
+    if (user.photo_visibility === null) return PHOTOS_HREF;
     return user.story_completed ? '/home' : STORY_HREF;
   }
 
@@ -62,7 +65,7 @@ export function nextOnboardingHref(user: OnboardingUser) {
 
   if (!user.lifestyle_completed) return LIFESTYLE_HREF;
 
-  if (user.photo_visibility === null && CONTRACT_READY.photoVisibility) return PHOTOS_HREF;
+  if (user.photo_visibility === null) return PHOTOS_HREF;
 
-  return user.story_completed ? '/home' : STORY_HREF;
+  return VISIBILITY_HREF;
 }

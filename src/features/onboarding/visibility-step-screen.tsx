@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -9,12 +10,14 @@ import { OnboardingStep } from '@/features/onboarding/components/onboarding-step
 import { ProfilePreviewCard } from '@/features/onboarding/components/profile-preview-card';
 import { showOnboardingError } from '@/features/onboarding/onboarding-errors';
 import type { OnboardingUser } from '@/features/onboarding/onboarding-service';
-import { STORY_HREF } from '@/features/onboarding/steps';
+import { nextOnboardingHref, STORY_HREF, VISIBILITY_HREF } from '@/features/onboarding/steps';
 import {
   useCompleteOnboardingStep,
-  useSavePhotoVisibility,
+  useFinishOnboarding,
+  useOnboarding,
 } from '@/features/onboarding/use-onboarding';
-import { useMyPhotos, type PhotoVisibility } from '@/lib/photos';
+import { ApiError } from '@/lib/api/client';
+import { useMyPhotos, useReloadExpiredPhotos, type PhotoVisibility } from '@/lib/photos';
 
 const TITLE = 'Como você quer ser conhecido?';
 const SUBTITLE = 'Você escolhe o que as pessoas conhecem primeiro sobre você.';
@@ -29,13 +32,15 @@ export function VisibilityStepScreen() {
 
 function VisibilityForm({ user }: { user: OnboardingUser }) {
   const [visibility, setVisibility] = useState<PhotoVisibility | null>(user.photo_visibility);
-  const saveVisibility = useSavePhotoVisibility();
+  const saveVisibility = useFinishOnboarding();
+  const onboarding = useOnboarding();
   // Conta antiga que já fez a narrativa e só voltou para escolher a visibilidade segue para o Início.
   const { completeStep, navigating } = useCompleteOnboardingStep(
     user.story_completed ? '/home' : STORY_HREF,
   );
   const submitting = useRef(false);
   const photos = useMyPhotos();
+  const reloadPhotos = useReloadExpiredPhotos();
   const { fontScale } = useWindowDimensions();
   const cardLayout = { flexBasis: sizes.fieldMinWidth * Math.min(fontScale, MAX_FONT_SCALE) };
   const name = user.nickname?.trim() || 'Você';
@@ -55,11 +60,23 @@ function VisibilityForm({ user }: { user: OnboardingUser }) {
     submitting.current = true;
     saveVisibility.mutate(visibility, {
       onSuccess: completeStep,
-      onError: showOnboardingError,
+      onError: (error) => {
+        showOnboardingError(error);
+        if (error instanceof ApiError && error.status === 422) void returnToMissingStep();
+      },
       onSettled: () => {
         submitting.current = false;
       },
     });
+  }
+
+  // A conclusão recusou por falta de algo salvo antes (ex.: outro aparelho apagou um dado):
+  // relê o servidor e leva à etapa que falta. Se o problema for desta etapa, fica aqui.
+  async function returnToMissingStep() {
+    const { data: fresh } = await onboarding.refetch();
+    if (!fresh) return;
+    const href = nextOnboardingHref(fresh);
+    if (href !== VISIBILITY_HREF) router.navigate(href);
   }
 
   return (
@@ -83,7 +100,8 @@ function VisibilityForm({ user }: { user: OnboardingUser }) {
             name={name}
             birthDate={user.birth_date}
             city={user.city}
-            uri={mainPhoto?.uri}
+            photo={mainPhoto}
+            onPhotoError={reloadPhotos}
           />
         </ChoiceCard>
         <ChoiceCard

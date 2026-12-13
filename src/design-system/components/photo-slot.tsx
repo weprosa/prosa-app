@@ -11,6 +11,10 @@ import { Text } from './text';
 export type PhotoSlotProps = {
   name: string;
   uri?: string | null;
+  /** Repassados ao `Photo`: foto protegida por sessão e com URL que se renova. */
+  headers?: Record<string, string>;
+  cacheKey?: string;
+  onPhotoError?: () => void;
   badge?: string;
   busy?: boolean;
   onAdd?: () => void;
@@ -32,6 +36,9 @@ export type PhotoSlotProps = {
 export function PhotoSlot({
   name,
   uri,
+  headers,
+  cacheKey,
+  onPhotoError,
   badge,
   busy = false,
   onAdd,
@@ -44,7 +51,9 @@ export function PhotoSlot({
 }: PhotoSlotProps) {
   const inactive = disabled || busy;
   // Foto que já estava aqui quando o espaço montou aparece sem animar; as novas entram.
-  const [initialUri] = useState(uri);
+  // Com `cacheKey`, uma URL renovada da mesma foto não conta como foto nova.
+  const photoKey = cacheKey ?? uri;
+  const [initialKey] = useState(photoKey);
   const removePress = usePressFeedback(motion.pressScale.icon);
   const addPress = usePressFeedback(motion.pressScale.card);
   const canAdd = !inactive && !!onAdd;
@@ -53,14 +62,17 @@ export function PhotoSlot({
     <View style={[styles.container, uri ? styles.filled : null]}>
       {uri ? (
         <Appear
-          key={uri}
-          animate={animateIn || uri !== initialUri}
+          key={photoKey}
+          animate={animateIn || photoKey !== initialKey}
           scaleFrom={motion.enterScale}
           style={styles.fill}
         >
           <Photo
             name={name}
             uri={uri}
+            headers={headers}
+            cacheKey={cacheKey}
+            onError={onPhotoError}
             aspectRatio={sizes.photoSlotRatio}
             accessibilityLabel={accessibilityLabel}
             style={styles.fill}

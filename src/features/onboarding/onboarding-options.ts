@@ -1,5 +1,4 @@
 import type { ChipOption, SelectOption } from '@/design-system';
-import { CONTRACT_READY } from '@/lib/api/pending-contract';
 
 import type {
   ChildSituation,
@@ -14,9 +13,7 @@ export const GENDER_OPTIONS = [
   { value: 'man', label: 'Homem' },
   { value: 'woman', label: 'Mulher' },
   { value: 'non_binary', label: 'Não-binário' },
-  ...(CONTRACT_READY.genderPreferNotToSay
-    ? [{ value: 'prefer_not_to_say', label: 'Prefiro não dizer' } as const]
-    : []),
+  { value: 'prefer_not_to_say', label: 'Prefiro não dizer' },
 ] as const satisfies readonly ChipOption<GenderIdentity>[];
 
 export type Interest = 'men' | 'women' | 'everyone';

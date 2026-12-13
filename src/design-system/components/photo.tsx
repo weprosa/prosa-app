@@ -9,6 +9,15 @@ import { Text } from './text';
 export type PhotoProps = {
   name: string;
   uri?: string | null;
+  /**
+   * Cabeçalhos da requisição (ex.: `Authorization` de foto protegida). Com eles, a imagem
+   * fica só no cache em memória, nunca em disco.
+   */
+  headers?: Record<string, string>;
+  /** Chave estável da imagem quando a URL muda a cada pedido (URL assinada). */
+  cacheKey?: string;
+  /** A imagem não carregou (ex.: URL vencida). O placeholder já aparece sozinho. */
+  onError?: () => void;
   blurred?: boolean;
   aspectRatio?: number;
   radius?: 'none' | 'card';
@@ -20,15 +29,21 @@ export type PhotoProps = {
 export function Photo({
   name,
   uri,
+  headers,
+  cacheKey,
+  onError,
   blurred = false,
   aspectRatio = 1,
   radius = 'card',
   style,
   accessibilityLabel,
 }: PhotoProps) {
-  const [failedUri, setFailedUri] = useState<string | null>(null);
+  // Uma falha vale para a URL e os cabeçalhos daquela tentativa: um token renovado com a
+  // mesma URL tenta de novo.
+  const attempt = `${uri ?? ''}#${headers ? Object.values(headers).join(',') : ''}`;
+  const [failedAttempt, setFailedAttempt] = useState<string | null>(null);
   const initial = name.trim().charAt(0).toLocaleUpperCase('pt-BR');
-  const hasPhoto = !!uri && failedUri !== uri;
+  const hasPhoto = !!uri && failedAttempt !== attempt;
 
   return (
     <View
@@ -42,12 +57,16 @@ export function Photo({
     >
       {hasPhoto ? (
         <Image
-          source={{ uri }}
+          source={{ uri, headers, cacheKey }}
+          cachePolicy={headers ? 'memory' : undefined}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           blurRadius={blurred ? sizes.photoBlur : undefined}
-          recyclingKey={`${uri}:${blurred}`}
-          onError={() => setFailedUri(uri)}
+          recyclingKey={`${cacheKey ?? uri}:${blurred}`}
+          onError={() => {
+            setFailedAttempt(attempt);
+            onError?.();
+          }}
           accessible={false}
           importantForAccessibility="no"
         />

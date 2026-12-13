@@ -26,8 +26,29 @@ function assertCurrentMutation(context: MutationFunctionContext): void {
   }
 }
 
+// As URLs assinadas valem 1 h: a lista fica fresca por bem menos que isso.
+const PHOTOS_STALE_MS = 20 * 60 * 1000;
+// Uma foto que não abre (URL vencida, token renovado) pede URLs novas, no máximo uma vez por minuto.
+const RELOAD_INTERVAL_MS = 60 * 1000;
+let lastReloadAt = 0;
+
 export function useMyPhotos(): UseQueryResult<ProfilePhoto[], Error> {
-  return useQuery({ queryKey: photosQueryKey, queryFn: ({ signal }) => listMyPhotos(signal) });
+  return useQuery({
+    queryKey: photosQueryKey,
+    queryFn: ({ signal }) => listMyPhotos(signal),
+    staleTime: PHOTOS_STALE_MS,
+  });
+}
+
+/** Para o `onError` da imagem: busca URLs e cabeçalho novos, sem entrar em laço. */
+export function useReloadExpiredPhotos(): () => void {
+  const queryClient = useQueryClient();
+  return () => {
+    const now = Date.now();
+    if (now - lastReloadAt < RELOAD_INTERVAL_MS) return;
+    lastReloadAt = now;
+    void queryClient.invalidateQueries({ queryKey: photosQueryKey });
+  };
 }
 
 export function useUploadMyPhoto(): UseMutationResult<ProfilePhoto, Error, PickedPhoto, number> {

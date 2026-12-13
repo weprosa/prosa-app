@@ -28,7 +28,7 @@ async function startSession({ user, token }: AuthResponse) {
   if (!token.access_token) throw new Error('Token ausente na resposta de autenticação.');
   // Antes de gravar o novo token: invalida a sincronização de localização da conta anterior.
   resetLocationSync();
-  // Fotos e visibilidade locais (PROPOSTA) pertencem à conta anterior.
+  // Fotos protegidas em memória e envios pendentes pertencem à conta anterior.
   resetPhotoStore();
   await saveSession(token.access_token, token.expires_in);
   // Dados em cache pertencem à conta anterior.

@@ -1,16 +1,9 @@
 import { api } from '@/lib/api/client';
-import { CONTRACT_READY } from '@/lib/api/pending-contract';
-import {
-  getLocalVisibility,
-  getVisibilityGeneration,
-  setLocalVisibility,
-  type PhotoVisibility,
-} from '@/lib/photos';
-import { SessionChangedError } from '@/lib/photos/types';
+import type { PhotoVisibility } from '@/lib/photos';
 import { cepDigits } from '@/lib/viacep';
 
-// Contrato da OpenAPI do prosa-api em main, commit 0b12520 (2026-11-28).
-// PROPOSTA: prefer_not_to_say depende de CONTRACT_READY.genderPreferNotToSay.
+// Contrato da OpenAPI do prosa-api em main, commit 8c59f0b (2026-12-12).
+// `prefer_not_to_say` vale só para a identidade; nunca para os gêneros buscados.
 export type GenderIdentity = 'woman' | 'man' | 'non_binary' | 'prefer_not_to_say';
 export type TargetGender = Exclude<GenderIdentity, 'prefer_not_to_say'>;
 export type { PhotoVisibility };
@@ -140,9 +133,7 @@ async function request(
     city: user.city ?? null,
     state: user.state ?? null,
     onboarding_completed: user.onboarding_completed ?? false,
-    photo_visibility: CONTRACT_READY.photoVisibility
-      ? (user.photo_visibility ?? null)
-      : (getLocalVisibility() ?? user.photo_visibility ?? null),
+    photo_visibility: user.photo_visibility ?? null,
     lifestyle_completed: user.lifestyle_completed ?? false,
     story_completed: user.story_completed ?? false,
     story_completed_at: user.story_completed_at ?? null,
@@ -177,16 +168,15 @@ export function updateLifestyle(input: LifestyleInput): Promise<OnboardingUser> 
   return request('/lifestyle', { method: 'PUT', body: input });
 }
 
-export async function updatePhotoVisibility(visibility: PhotoVisibility): Promise<OnboardingUser> {
-  if (CONTRACT_READY.photoVisibility) {
-    return request('/visibility', { method: 'PUT', body: { photo_visibility: visibility } });
-  }
+/** Salva a escolha da etapa 5. Não conclui o onboarding: isso é `completeOnboarding`. */
+export function updatePhotoVisibility(visibility: PhotoVisibility): Promise<OnboardingUser> {
+  return request('/visibility', { method: 'PUT', body: { photo_visibility: visibility } });
+}
 
-  const generation = getVisibilityGeneration();
-  const user = await fetchOnboarding();
-  if (generation !== getVisibilityGeneration()) {
-    throw new SessionChangedError();
-  }
-  setLocalVisibility(visibility);
-  return { ...user, photo_visibility: visibility };
+/**
+ * Conclui o onboarding. O servidor confere perfil, preferências, estilo de vida e visibilidade
+ * salvos (422 por campo se faltar algo), aceita zero fotos e pode ser repetido.
+ */
+export function completeOnboarding(): Promise<OnboardingUser> {
+  return request('/complete', { method: 'POST' });
 }

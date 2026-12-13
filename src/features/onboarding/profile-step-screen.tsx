@@ -366,7 +366,19 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
             : interestToTargetGenders(interest),
       },
       {
-        onSuccess: completeStep,
+        onSuccess: (saved) => {
+          // Sem GPS, o servidor tenta achar o endereço no mapa; quando não acha, devolve o par
+          // nulo e a pessoa fica fora das sugestões até informar uma localização.
+          if (saved.latitude === null || saved.longitude === null) {
+            showToast({
+              tone: 'info',
+              title: 'Não conseguimos localizar seu endereço.',
+              message:
+                'As sugestões dependem da sua localização. Você pode usar a localização atual ao editar seu perfil.',
+            });
+          }
+          completeStep();
+        },
         onError: (error) => {
           const fieldErrors = apiFieldErrors(error);
           const next: Errors = {};
