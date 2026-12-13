@@ -1,14 +1,45 @@
 # Contrato proposto: onboarding v2 (5 etapas)
 
-- Status: **Proposta do app**, aguardando o back-end
+- Status: **Integrado** no app em 2026-12-12, contra `prosa-api` `main` `8c59f0b`. O texto abaixo da seção "Estado da integração" é a proposta original, mantida como registro; onde ela diverge, vale a seção nova.
 - Data: 2026-12-10
 - Revisão da auditoria: 2026-12-11 (revisão final no mesmo dia)
 - Base conferida: `prosa-api` em `main`, commit `39d1cb2`
 - Decisão do app: [ADR 0017](../adr/0017-onboarding-em-cinco-etapas.md)
 
+## Estado da integração (2026-12-12)
+
+O back-end publicou as rotas e campos novos (commits `c76777e` e `ecac48e`). O app removeu `CONTRACT_READY` e as reservas em memória: fotos, visibilidade e `prefer_not_to_say` usam a API. Validação: teste HTTP de 44 casos contra a API local e fluxo completo no emulador Android.
+
+**Contrato efetivo, como implementado no servidor:**
+
+- `PUT /v1/me/onboarding/visibility` **só salva** a escolha (`visible`/`private`; `null` ou ausente dá 422). Não conclui.
+- `POST /v1/me/onboarding/complete` (rota nova, fora da proposta) conclui. Exige apelido, nascimento de maior de idade, gênero, CEP, logradouro, cidade, UF, as seis preferências obrigatórias, `lifestyle_completed` **e** `photo_visibility`. Aceita zero fotos. É idempotente e devolve `{ user }`; contas já concluídas retornam sem nova validação. Sem pré-condições: 422 por campo.
+- `PUT /lifestyle` marca só `lifestyle_completed`; **não conclui mais** o onboarding.
+- `POST /story/complete` exige `onboarding_completed` (422 em `onboarding_completed`).
+- O app conclui no fim da etapa 5 com `PUT /visibility` seguido de `POST /complete` (`useFinishOnboarding`). Se a conclusão recusar, ele relê o onboarding e leva à etapa que falta.
+- Fotos: envelopes `photos`/`photo`, limite de 6, 422 com as mensagens do contrato, DELETE recompacta, `PUT /photos/order` valida o conjunto completo. A `url` é assinada (1 h), vinculada ao `viewer` e **também exige o Bearer**: o app manda `Authorization` à `expo-image`, com cache só em memória, limpo no fim da sessão. Uma imagem que falha pede URLs novas, no máximo uma vez por minuto. O servidor converte para JPEG e remove EXIF (conferido).
+- O upload no aparelho usa `File` do `expo-file-system`: o `fetch` do Expo (SDK 58) recusa a parte `{ uri, name, type }` do FormData do React Native, que a versão anterior do app usava.
+- Geocodificação: com o par nulo, o servidor tenta CEP e depois cidade + UF; sem resultado único, salva o par nulo. O app avisa quando a etapa 1 volta sem coordenadas.
+- `prefer_not_to_say` é aceito na identidade e recusado em `target_genders`; a matriz recíproca está na consulta e em `isEligible`.
+- `photos_count` não existe no `OnboardingUserResource`; o app não depende dele.
+
+**Retomada no app** (`src/features/onboarding/steps.ts`): concluído sem visibilidade → etapa 4; concluído com visibilidade → narrativa ou Início; não concluído → etapa 1 (perfil/endereço ou interesse), etapa 3 (estilo de vida), etapa 4 (sem visibilidade) ou etapa 5 (visibilidade escolhida, conclusão pendente). A narrativa só abre depois da conclusão.
+
+**Divergências e riscos levados ao back-end** (detalhes no relatório da integração):
+
+O fim da conclusão em `/lifestyle` sem período de transição não é problema: o Prosa ainda é MVP, sem app publicado nem clientes antigos para manter. A ordem de publicação do item 5 da proposta deixa de valer.
+
+1. `/visibility` salva a escolha de uma conta incompleta, e a conclusão é uma segunda chamada: escolha e conclusão não são atômicas como propunha o contrato. O app trata isso com a retomada na etapa 5.
+2. Geocodificação: a busca por cidade + UF exige resultado único e o Nominatim devolve dois para "Rio de Janeiro"/"RJ" (cidade e estado); não há User-Agent identificado nem limite de 1 req/s exigidos pelo Nominatim público; sem `GEOCODING_SEARCH_URL`, nunca geocodifica.
+3. URL assinada absoluta: atrás de um proxy TLS sem proxies confiáveis, a assinatura pode não validar. Conferir em produção.
+4. Desfoque e exposição a terceiros (`visible`) ainda não existem; nenhuma foto é entregue a terceiros hoje.
+5. OpenAPI: erros sem `code`, upload sem os MIME aceitos, reordenação sem a regra de conjunto completo, 429 do upload ausente.
+
+---
+
 O onboarding do app passou de 3 para 5 etapas: **1 Seus dados · 2 O que você busca · 3 Mais um pouco sobre você · 4 Suas fotos · 5 Como você quer ser conhecido?** As etapas 2 e 3 mantêm seus campos. A etapa 1 mantém o endereço e calcula a idade a partir de `birth_date`. As etapas 4 e 5 são novas. Suas rotas ainda não existem no back-end (`routes/api.php`).
 
-As partes novas ficam atrás de `CONTRACT_READY`, em `src/lib/api/pending-contract.ts`. As três flags estão desligadas. Até a integração, fotos e visibilidade ficam só na memória do aparelho. O que ainda falta no app está listado no fim deste documento; publicar o servidor não basta para ligar as flags. `photos_count` ainda não é consumido.
+_Registro da proposta:_ as partes novas ficavam atrás de `CONTRACT_READY` (removido na integração).
 
 Os caminhos de código do servidor citados aqui são relativos à raiz do repositório `prosa-api`. As regras novas abaixo são propostas, não capacidades atuais nem aceite do responsável do back-end. A auditoria foi estática; dados e configuração de produção não foram conferidos.
 
