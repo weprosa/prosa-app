@@ -1,18 +1,40 @@
+import { File } from 'expo-file-system';
+import { Image } from 'expo-image';
+import { Platform } from 'react-native';
+
 import { api } from '@/lib/api/client';
-import { CONTRACT_READY } from '@/lib/api/pending-contract';
+import { env } from '@/lib/env';
+import { getSession } from '@/lib/session';
 
-import { MAX_PROFILE_PHOTOS, UserFacingError, type PickedPhoto, type ProfilePhoto } from './types';
-import { resetLocalVisibility } from './visibility-store';
+import { SessionChangedError, type PickedPhoto, type ProfilePhoto } from './types';
 
-type PhotoResponse = { id: number | string; url: string; position: number };
+// Contrato do prosa-api (main, 8c59f0b): /v1/me/photos, só do dono da sessão.
+type PhotoResponse = { id: number; url: string; position: number };
 
-// PROPOSTA: fotos próprias ficam em memória até o contrato da API ser confirmado.
-let localPhotos: ProfilePhoto[] = [];
-let photoSequence = 0;
 let storeGeneration = 0;
 
-function normalizePhoto(photo: PhotoResponse): ProfilePhoto {
-  return { id: String(photo.id), uri: photo.url, position: photo.position };
+function originOf(url: string | undefined): string | null {
+  const match = url?.match(/^https?:\/\/[^/?#]+/i);
+  return match ? match[0].toLowerCase() : null;
+}
+
+async function photoHeaders(): Promise<Record<string, string>> {
+  // O arquivo da foto exige a mesma sessão que listou: assinatura sozinha não abre.
+  const session = await getSession();
+  return session ? { Authorization: `Bearer ${session.token}` } : {};
+}
+
+function normalizePhoto(photo: PhotoResponse, headers: Record<string, string>): ProfilePhoto {
+  const id = String(photo.id);
+  // O token só vai para a origem da própria API, mesmo que uma URL aponte para outro lugar.
+  const sameOrigin = originOf(photo.url) !== null && originOf(photo.url) === originOf(env.apiUrl);
+  return {
+    id,
+    uri: photo.url,
+    position: photo.position,
+    headers: sameOrigin ? headers : {},
+    cacheKey: `profile-photo-${storeGeneration}-${id}`,
+  };
 }
 
 /** Uso interno dos hooks para ignorar respostas que pertencem à sessão anterior. */
@@ -20,56 +42,46 @@ export function getPhotoStoreGeneration(): number {
   return storeGeneration;
 }
 
-/** Fim de sessão: apaga fotos e visibilidade guardadas só no aparelho. */
+/**
+ * Fim de sessão ou troca de conta: invalida operações pendentes e descarta da memória as
+ * imagens protegidas já carregadas. As fotos não vão para o cache em disco.
+ */
 export function resetPhotoStore(): void {
-  localPhotos = [];
   storeGeneration += 1;
-  resetLocalVisibility();
+  void Image.clearMemoryCache().catch(() => undefined);
 }
 
 export async function listMyPhotos(signal?: AbortSignal): Promise<ProfilePhoto[]> {
-  if (CONTRACT_READY.photos) {
-    const { photos } = await api<{ photos: PhotoResponse[] }>('/v1/me/photos', { signal });
-    return photos.map(normalizePhoto).sort((a, b) => a.position - b.position);
-  }
-
-  return localPhotos.map((photo) => ({ ...photo }));
+  const { photos } = await api<{ photos: PhotoResponse[] }>('/v1/me/photos', { signal });
+  const headers = await photoHeaders();
+  return photos
+    .map((photo) => normalizePhoto(photo, headers))
+    .sort((a, b) => a.position - b.position);
 }
 
 export async function uploadMyPhoto(photo: PickedPhoto): Promise<ProfilePhoto> {
-  if (CONTRACT_READY.photos) {
-    const body = new FormData();
-    // O runtime nativo aceita URI; os tipos DOM do FormData conhecem apenas Blob.
-    const file = { uri: photo.uri, name: photo.fileName, type: photo.mimeType };
-    body.append('photo', file as unknown as Blob);
-    const { photo: created } = await api<{ photo: PhotoResponse }>('/v1/me/photos', {
-      method: 'POST',
-      body,
-    });
-    return normalizePhoto(created);
-  }
+  const generation = storeGeneration;
+  const body = new FormData();
+  body.append('photo', await photoPart(photo), photo.fileName);
+  // Preparar o arquivo é assíncrono: se a conta mudou nesse meio-tempo, a foto não sai.
+  if (generation !== storeGeneration) throw new SessionChangedError();
+  const { photo: created } = await api<{ photo: PhotoResponse }>('/v1/me/photos', {
+    method: 'POST',
+    body,
+  });
+  return normalizePhoto(created, await photoHeaders());
+}
 
-  if (localPhotos.length >= MAX_PROFILE_PHOTOS) {
-    throw new UserFacingError(
-      'Você pode adicionar até 6 fotos. Remova uma antes de adicionar outra.',
-    );
-  }
-  const uploaded: ProfilePhoto = {
-    id: `local-${++photoSequence}`,
-    uri: photo.uri,
-    position: localPhotos.length,
-  };
-  localPhotos = [...localPhotos, uploaded];
-  return { ...uploaded };
+/**
+ * O `fetch` do Expo (expo/fetch) não aceita a parte `{ uri, name, type }` do FormData do
+ * React Native: no aparelho, o arquivo vai como `File` do expo-file-system, que é um Blob.
+ * Na web (só preview), a URI do seletor já aponta para um Blob do navegador.
+ */
+async function photoPart(photo: PickedPhoto): Promise<Blob> {
+  if (Platform.OS === 'web') return (await fetch(photo.uri)).blob();
+  return new File(photo.uri);
 }
 
 export async function deleteMyPhoto(id: string): Promise<void> {
-  if (CONTRACT_READY.photos) {
-    await api<void>(`/v1/me/photos/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    return;
-  }
-
-  localPhotos = localPhotos
-    .filter((photo) => photo.id !== id)
-    .map((photo, position) => ({ ...photo, position }));
+  await api<void>(`/v1/me/photos/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

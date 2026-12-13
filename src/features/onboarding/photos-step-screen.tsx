@@ -18,6 +18,7 @@ import {
   pickPhoto,
   useDeleteMyPhoto,
   useMyPhotos,
+  useReloadExpiredPhotos,
   useUploadMyPhoto,
 } from '@/lib/photos';
 
@@ -48,6 +49,7 @@ export function PhotosStepScreen() {
   const photos = useMyPhotos();
   const uploadPhoto = useUploadMyPhoto();
   const deletePhoto = useDeleteMyPhoto();
+  const reloadPhotos = useReloadExpiredPhotos();
   const { completeStep, navigating } = useCompleteOnboardingStep(VISIBILITY_HREF);
   const operating = useRef(false);
   const [operationActive, setOperationActive] = useState(false);
@@ -193,6 +195,9 @@ export function PhotosStepScreen() {
                 accessibilityLabel={positionLabel(index)}
                 name="você"
                 uri={photo.uri}
+                headers={photo.headers}
+                cacheKey={photo.cacheKey}
+                onPhotoError={reloadPhotos}
                 badge={index === 0 ? 'Principal' : undefined}
                 disabled={slotsDisabled}
                 removeLabel={`Remover ${lowerFirst(positionLabel(index))}`}

@@ -12,12 +12,14 @@ import {
   Text,
 } from '@/design-system';
 import { ageFromBirthDate } from '@/features/onboarding/onboarding-options';
+import type { ProfilePhoto } from '@/lib/photos';
 
 type ProfilePreviewCardProps = {
   name: string;
   birthDate: string | null;
   city: string | null;
-  uri?: string;
+  photo?: ProfilePhoto;
+  onPhotoError?: () => void;
   privatePhotos?: boolean;
 };
 
@@ -26,7 +28,8 @@ export function ProfilePreviewCard({
   name,
   birthDate,
   city,
-  uri,
+  photo,
+  onPhotoError,
   privatePhotos = false,
 }: ProfilePreviewCardProps) {
   const initial = name.trim().charAt(0).toLocaleUpperCase('pt-BR');
@@ -65,7 +68,10 @@ export function ProfilePreviewCard({
         ) : (
           <Photo
             name={name}
-            uri={uri}
+            uri={photo?.uri}
+            headers={photo?.headers}
+            cacheKey={photo?.cacheKey}
+            onError={onPhotoError}
             radius="none"
             aspectRatio={sizes.photoSlotRatio}
             style={styles.photo}

@@ -17,6 +17,10 @@ export function onboardingErrorMessage(error: unknown): string {
       const message = Object.values(apiFieldErrors(error))[0];
       if (message) return message;
     }
+    // Só o envio de foto manda um corpo grande: a infraestrutura pode recusar antes da validação.
+    if (error.status === 413) {
+      return 'Essa foto é muito grande. Escolha uma de até 10 MB.';
+    }
     if (error.status === 429) {
       return 'Muitas tentativas seguidas. Espere um pouco e tente de novo.';
     }

@@ -321,13 +321,13 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 
 ### Photo
 
-`PhotoProps`: `name: string`, `uri?: string | null`, `blurred?: boolean` (padrão `false`), `aspectRatio?: number` (padrão 1), `radius?: 'none' | 'card'` (padrão `card`), `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`.
+`PhotoProps`: `name: string`, `uri?: string | null`, `headers?: Record<string, string>`, `cacheKey?: string`, `onError?: () => void`, `blurred?: boolean` (padrão `false`), `aspectRatio?: number` (padrão 1), `radius?: 'none' | 'card'` (padrão `card`), `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`.
 
-Retângulo com `contentFit="cover"`, overflow recortado e raio por token. Placeholder neutro igual ao Avatar; falha de carga também volta ao placeholder. `recyclingKey` distingue URL e desfoque ao reciclar itens. Rótulo padrão informa a pessoa e se a foto está desfocada. Defina a largura por `style` ou pelo contêiner; a proporção define a altura.
+Retângulo com `contentFit="cover"`, overflow recortado e raio por token. Placeholder neutro igual ao Avatar; falha de carga também volta ao placeholder. `recyclingKey` distingue URL (ou `cacheKey`) e desfoque ao reciclar itens. Foto protegida por sessão passa `headers` (ex.: `Authorization`) e fica só no cache em memória, nunca em disco; `cacheKey` estável evita baixar e animar de novo quando a URL assinada muda; `onError` avisa a tela para pedir URLs novas. Rótulo padrão informa a pessoa e se a foto está desfocada. Defina a largura por `style` ou pelo contêiner; a proporção define a altura.
 
 ### PhotoSlot
 
-`PhotoSlotProps`: `name: string` obrigatório; `uri?: string | null`, `badge?: string`, `busy?: boolean`, `onAdd?: () => void`, `onRemove?: () => void`, `addLabel?: string` (padrão “Adicionar foto”), `removeLabel?: string` (padrão “Remover foto de [nome]”), `disabled?: boolean`, `accessibilityLabel?: string` e `animateIn?: boolean`. Booleanos começam em `false`. `accessibilityLabel` nomeia o espaço preenchido (ex.: “Foto principal”, “Foto 2 de 6”); sem ela, vale o rótulo padrão do `Photo`.
+`PhotoSlotProps`: `name: string` obrigatório; `uri?: string | null`, `headers?`, `cacheKey?` e `onPhotoError?` (repassados ao `Photo`; com `cacheKey`, a entrada animada segue a foto e não a URL), `badge?: string`, `busy?: boolean`, `onAdd?: () => void`, `onRemove?: () => void`, `addLabel?: string` (padrão “Adicionar foto”), `removeLabel?: string` (padrão “Remover foto de [nome]”), `disabled?: boolean`, `accessibilityLabel?: string` e `animateIn?: boolean`. Booleanos começam em `false`. `accessibilityLabel` nomeia o espaço preenchido (ex.: “Foto principal”, “Foto 2 de 6”); sem ela, vale o rótulo padrão do `Photo`.
 
 - Espaço de foto do próprio usuário, com largura do contêiner, proporção `sizes.photoSlotRatio` (3:4), mínimo de `sizes.touchTarget` e cantos `radii.card`. A tela define a largura de cada contêiner para compor a grade.
 - Sem `uri` (incluindo `null`), fundo `surface`, contorno `border` e ícone `add` em `textSecondary`; o espaço inteiro aciona `onAdd`. Com `uri`, reutiliza `Photo` nítido, inclusive placeholder do nome em falha de carga. Não use para expor foto de terceiros antes do match.

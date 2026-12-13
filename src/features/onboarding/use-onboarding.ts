@@ -8,11 +8,12 @@ import {
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
-import { getVisibilityGeneration } from '@/lib/photos';
-import { UserFacingError } from '@/lib/photos/types';
+import { getPhotoStoreGeneration } from '@/lib/photos';
+import { SessionChangedError, UserFacingError } from '@/lib/photos/types';
 import { paramString } from '@/lib/route-params';
 
 import {
+  completeOnboarding,
   fetchOnboarding,
   updateLifestyle,
   updatePhotoVisibility,
@@ -177,7 +178,12 @@ export function useSaveLifestyle(): UseMutationResult<OnboardingUser, Error, Lif
   });
 }
 
-export function useSavePhotoVisibility(): UseMutationResult<
+/**
+ * Fim da etapa 5: salva a visibilidade e conclui o onboarding, nessa ordem. As duas chamadas
+ * podem ser repetidas sem efeito extra, então uma nova tentativa refaz as duas.
+ * Se a conclusão falhar, a escolha já salva entra no cache e a retomada volta para a etapa 5.
+ */
+export function useFinishOnboarding(): UseMutationResult<
   OnboardingUser,
   Error,
   PhotoVisibility,
@@ -186,11 +192,18 @@ export function useSavePhotoVisibility(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: updatePhotoVisibility,
+    mutationFn: async (visibility) => {
+      // A sessão do início vale para as duas chamadas: trocar de conta no meio interrompe.
+      const generation = getPhotoStoreGeneration();
+      const saved = await updatePhotoVisibility(visibility);
+      if (generation !== getPhotoStoreGeneration()) throw new SessionChangedError();
+      queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, saved);
+      return completeOnboarding();
+    },
     // Guarda a sessão do início: uma resposta que chega depois de trocar de conta não entra no cache.
-    onMutate: () => getVisibilityGeneration(),
+    onMutate: () => getPhotoStoreGeneration(),
     onSuccess: (user, _visibility, generation) => {
-      if (generation !== getVisibilityGeneration()) return;
+      if (generation !== getPhotoStoreGeneration()) return;
       queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, user);
     },
   });
