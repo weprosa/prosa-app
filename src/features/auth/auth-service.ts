@@ -1,11 +1,9 @@
 import { api, ApiError, NetworkError } from '@/lib/api/client';
 import { fieldErrors } from '@/lib/api/errors';
 import { getGoogleIdToken, GoogleSignInError } from '@/lib/google-sign-in';
-import { resetLocationSync } from '@/lib/location-sync';
-import { resetPhotoStore } from '@/lib/photos';
-import { queryClient } from '@/lib/query-client';
 import { getRecaptchaToken, RecaptchaError } from '@/lib/recaptcha';
 import { saveSession } from '@/lib/session';
+import { activateStoredSession, resetUserData } from '@/lib/session-reset';
 
 // Contrato confirmado pela doc OpenAPI do back-end (Prosa API 0.0.1). Ver docs/adr/0008.
 export type User = {
@@ -26,13 +24,9 @@ export type SignUpInput = { name: string; email: string; password: string };
 
 async function startSession({ user, token }: AuthResponse) {
   if (!token.access_token) throw new Error('Token ausente na resposta de autenticação.');
-  // Antes de gravar o novo token: invalida a sincronização de localização da conta anterior.
-  resetLocationSync();
-  // Fotos protegidas em memória e envios pendentes pertencem à conta anterior.
-  resetPhotoStore();
+  resetUserData();
   await saveSession(token.access_token, token.expires_in);
-  // Dados em cache pertencem à conta anterior.
-  queryClient.clear();
+  await activateStoredSession();
   return user;
 }
 

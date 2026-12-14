@@ -1,146 +1,159 @@
-import type { Conversation, Message, PersonProfile, StartConversationInput } from './types';
+import { api } from '@/lib/api/client';
+import { currentUserQueryOptions } from '@/lib/current-user';
+import { queryClient } from '@/lib/query-client';
+import { withLatestMessageId } from '@/lib/social/conversation-order';
+import { assertSocialGeneration, getSocialGeneration } from '@/lib/social/session';
+import type {
+  ApiChatMessage,
+  Conversation,
+  Message,
+  MessagesPage,
+  Person,
+  SendMessageInput,
+} from '@/lib/social/types';
 
-/** Demonstração local; nenhum dado fictício é carregado em builds de produção. */
-export const SOCIAL_DEMO = __DEV__;
+type ApiConversation = {
+  id: number;
+  profile: { id: number; nickname: string | null };
+  latest_message: ApiChatMessage | null;
+};
+type SimplePage<T> = { data: T[]; links: { next: string | null } };
+type CursorPage<T> = { data: T[]; meta: { next_cursor: string | null } };
 
-export class SocialUnavailableError extends Error {
-  constructor() {
-    super('As conversas chegam em breve.');
-    this.name = 'SocialUnavailableError';
-  }
-}
+const CONVERSATIONS_PATH = '/v1/me/conversations';
+const MAX_CONVERSATION_PAGES = 10;
 
-let conversations: Conversation[] = [];
-let messages: Message[] = [];
-let profiles: PersonProfile[] = [];
-let sequence = 0;
-let generation = 0;
-let fixturesPromise: Promise<void> | undefined;
-
-/** Uso interno dos hooks para descartar callbacks de uma sessão encerrada. */
-export function getSocialGeneration(): number {
-  return generation;
-}
-
-/** O reset público também cancela e remove o cache de consultas. */
-export function resetSocialState(): void {
-  generation++;
-  conversations = [];
-  messages = [];
-  profiles = [];
-  sequence = 0;
-  // Não recarrega fixtures depois de sair da conta, nem durante um import pendente.
-  fixturesPromise = Promise.resolve();
-}
-
-async function prepareStore(): Promise<number> {
-  const startedGeneration = generation;
-  fixturesPromise ??= SOCIAL_DEMO
-    ? import('./mock-data').then((fixtures) => {
-        if (startedGeneration !== generation) return;
-        conversations = fixtures.MOCK_CONVERSATIONS.map(copyConversation);
-        messages = fixtures.MOCK_MESSAGES.map((message) => ({ ...message }));
-        profiles = [...fixtures.MOCK_PROFILES];
-      })
-    : Promise.resolve();
-  await fixturesPromise;
-  return startedGeneration;
-}
-
-function assertSocialGeneration(startedGeneration: number): void {
-  if (startedGeneration !== generation) {
-    throw new Error('Sua sessão mudou. Abra a conversa de novo para continuar.');
-  }
-}
-
-function copyConversation(conversation: Conversation): Conversation {
+export function toMessage(api: ApiChatMessage, myId: number): Message {
+  const clientMessageId = api.client_message_id.toLowerCase();
   return {
-    ...conversation,
-    person: { ...conversation.person },
-    lastMessage: { ...conversation.lastMessage },
-  };
-}
-
-// PROPOSTA: sem rota no back-end
-export async function listConversations(): Promise<Conversation[]> {
-  assertSocialGeneration(await prepareStore());
-  return conversations.map(copyConversation);
-}
-
-// PROPOSTA: sem rota no back-end
-export async function fetchMessages(conversationId: string): Promise<Message[]> {
-  assertSocialGeneration(await prepareStore());
-  if (!conversations.some((conversation) => conversation.id === conversationId)) {
-    throw new Error('Conversa não encontrada. Volte à lista e tente de novo.');
-  }
-  return messages
-    .filter((message) => message.conversationId === conversationId)
-    .map((message) => ({ ...message }));
-}
-
-// PROPOSTA: sem rota no back-end
-export async function sendMessage(conversationId: string, text: string): Promise<Message> {
-  assertSocialGeneration(await prepareStore());
-  const conversation = conversations.find((item) => item.id === conversationId);
-  if (!conversation) throw new Error('Conversa não encontrada. Volte à lista e tente de novo.');
-  const trimmed = text.trim();
-  if (!trimmed) throw new Error('Escreva uma mensagem antes de enviar.');
-  const message: Message = {
-    id: `message-${++sequence}`,
-    conversationId,
-    text: trimmed,
-    sentAt: new Date().toISOString(),
-    fromMe: true,
+    key: clientMessageId,
+    id: api.id,
+    clientMessageId,
+    conversationId: api.conversation_id,
+    text: api.body,
+    sentAt: api.created_at,
+    fromMe: api.sender_id === myId,
     status: 'sent',
   };
-  messages.push(message);
-  conversation.lastMessage = { text: message.text, sentAt: message.sentAt, fromMe: true };
-  conversation.unreadCount = 0;
-  conversations = [conversation, ...conversations.filter((item) => item.id !== conversationId)];
-  return { ...message };
 }
 
-// PROPOSTA: sem rota no back-end
-export async function fetchPersonProfile(personId: number): Promise<PersonProfile | null> {
-  assertSocialGeneration(await prepareStore());
-  const profile = profiles.find((item) => item.id === personId);
-  return profile ? { ...profile, basics: profile.basics.map((basic) => ({ ...basic })) } : null;
-}
-
-// PROPOSTA: sem rota no back-end
-export async function startConversation({
-  personId,
-  nickname,
-  age,
-  city,
-}: StartConversationInput): Promise<string> {
-  if (!SOCIAL_DEMO) throw new SocialUnavailableError();
-  assertSocialGeneration(await prepareStore());
-  if (!Number.isInteger(personId) || !nickname.trim())
-    throw new Error('Não deu para abrir a conversa. Confira o perfil e tente de novo.');
-  const existing = conversations.find((conversation) => conversation.person.id === personId);
-  if (existing) {
-    if (age !== undefined) existing.person.age = age;
-    if (city !== undefined) existing.person.city = city;
-    return existing.id;
+export function validateMessageText(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error('Escreva uma mensagem antes de enviar.');
+  // O Laravel conta caracteres Unicode, sem contar duas vezes os pares substitutos.
+  if ([...trimmed].length > 2000) {
+    throw new Error('Sua mensagem pode ter até 2000 caracteres. Encurte o texto e tente de novo.');
   }
-  const id = `conversation-${++sequence}`;
-  conversations.unshift({
-    id,
-    person: { id: personId, nickname: nickname.trim(), age, city, photoUrl: null, online: false },
-    lastMessage: { text: '', sentAt: new Date().toISOString(), fromMe: true },
-    unreadCount: 0,
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(trimmed)) {
+    throw new Error('Sua mensagem contém um caractere inválido. Revise o texto e tente de novo.');
+  }
+  return trimmed;
+}
+
+export async function listConversations(signal?: AbortSignal): Promise<Conversation[]> {
+  const generation = getSocialGeneration();
+  const myId = await queryClient.fetchQuery(currentUserQueryOptions);
+  assertSocialGeneration(generation);
+  const conversations = new Map<number, Conversation>();
+  for (let page = 1; page <= MAX_CONVERSATION_PAGES; page++) {
+    const response = await api<SimplePage<ApiConversation>>(`${CONVERSATIONS_PATH}?page=${page}`, {
+      signal,
+    });
+    assertSocialGeneration(generation);
+    for (const item of response.data) {
+      const person: Person = { id: item.profile.id, nickname: item.profile.nickname ?? '' };
+      const latest = item.latest_message && toMessage(item.latest_message, myId);
+      // Uma conversa que mudou de página durante a busca não sobrescreve a versão mais nova.
+      if (!conversations.has(item.id)) {
+        conversations.set(
+          item.id,
+          withLatestMessageId(
+            {
+              id: item.id,
+              person,
+              lastMessage: latest && {
+                text: latest.text,
+                sentAt: latest.sentAt,
+                fromMe: latest.fromMe,
+              },
+            },
+            item.latest_message?.id,
+          ),
+        );
+      }
+    }
+    if (!response.links.next) return [...conversations.values()];
+  }
+  // O limite evita buscas sem fim sem descartar as conversas que já chegaram.
+  return [...conversations.values()];
+}
+
+export async function fetchMessagesPage(
+  conversationId: number,
+  cursor?: string,
+  signal?: AbortSignal,
+): Promise<MessagesPage> {
+  const generation = getSocialGeneration();
+  const myId = await queryClient.fetchQuery(currentUserQueryOptions);
+  assertSocialGeneration(generation);
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  const response = await api<CursorPage<ApiChatMessage>>(
+    `${CONVERSATIONS_PATH}/${conversationId}/messages${query}`,
+    { signal },
+  );
+  assertSocialGeneration(generation);
+  return {
+    messages: response.data.map((message) => toMessage(message, myId)).reverse(),
+    nextCursor: response.meta.next_cursor,
+    httpSyncCursor: response.data.reduce((latest, message) => Math.max(latest, message.id), 0),
+  };
+}
+
+export async function fetchMessagesAfter(
+  conversationId: number,
+  afterId: number,
+  signal?: AbortSignal,
+): Promise<Message[]> {
+  const generation = getSocialGeneration();
+  const myId = await queryClient.fetchQuery(currentUserQueryOptions);
+  assertSocialGeneration(generation);
+  const messages = new Map<number, Message>();
+  const seenCursors = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const query: string = `?after_id=${afterId}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const response: CursorPage<ApiChatMessage> = await api<CursorPage<ApiChatMessage>>(
+      `${CONVERSATIONS_PATH}/${conversationId}/messages${query}`,
+      { signal },
+    );
+    assertSocialGeneration(generation);
+    for (const message of response.data) messages.set(message.id, toMessage(message, myId));
+    cursor = response.meta.next_cursor;
+    if (cursor && seenCursors.has(cursor)) {
+      throw new Error('Não foi possível carregar as novidades. Abra a conversa de novo.');
+    }
+    if (cursor) seenCursors.add(cursor);
+  } while (cursor);
+  return [...messages.values()].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+}
+
+export async function sendMessage({
+  recipientId,
+  text,
+  clientMessageId,
+}: SendMessageInput): Promise<Message> {
+  const body = validateMessageText(text);
+  const generation = getSocialGeneration();
+  const myId = await queryClient.fetchQuery(currentUserQueryOptions);
+  assertSocialGeneration(generation);
+  const response = await api<{ data: ApiChatMessage }>(`${CONVERSATIONS_PATH}/messages`, {
+    method: 'POST',
+    body: {
+      recipient_id: recipientId,
+      client_message_id: clientMessageId.toLowerCase(),
+      body,
+    },
   });
-  return id;
-}
-
-// PROPOSTA: sem rota no back-end. A leitura persiste só na sessão em memória.
-export async function markConversationRead(conversationId: string): Promise<void> {
-  assertSocialGeneration(await prepareStore());
-  const conversation = conversations.find((item) => item.id === conversationId);
-  if (!conversation) throw new Error('Conversa não encontrada. Volte à lista e tente de novo.');
-  conversation.unreadCount = 0;
-  for (const message of messages) {
-    if (message.conversationId === conversationId && !message.fromMe) message.status = 'read';
-  }
+  assertSocialGeneration(generation);
+  return toMessage(response.data, myId);
 }

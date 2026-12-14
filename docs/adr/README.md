@@ -22,6 +22,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0016](0016-foto-desfocada-antes-do-match.md) | Foto desfocada antes do match                 | Proposto |
 | [0017](0017-onboarding-em-cinco-etapas.md)    | Onboarding em cinco etapas                    | Proposto |
 | [0018](0018-reducao-de-foto-no-app.md)        | Redução de foto no app                        | Proposto |
+| [0019](0019-tempo-real-no-chat.md)            | Tempo real no chat                            | Aceito   |
 
 ## Como criar um ADR
 

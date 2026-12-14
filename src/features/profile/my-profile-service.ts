@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { resetTo } from '@/lib/navigation';
-import { queryClient } from '@/lib/query-client';
-import { clearSession } from '@/lib/session';
-import { resetPhotoStore } from '@/lib/photos';
-import { basicsFromPreferences, resetSocialStore, type BasicPreferences } from '@/lib/social';
+import { clearSession, getSession } from '@/lib/session';
+import { resetUserData } from '@/lib/session-reset';
+import { basicsFromPreferences, type BasicPreferences } from '@/lib/social';
 
 type MyProfileResponse = {
   user: {
@@ -54,14 +53,18 @@ export function useMyProfile(enabled = true) {
 }
 
 export async function logout(): Promise<void> {
+  const endingSession = getSession();
+  // Para o transporte já no toque, inclusive enquanto o servidor revoga o token.
+  resetUserData();
   try {
     await api('/v1/auth/logout', { method: 'POST' });
   } catch {
     // Mesmo sem rede, a pessoa consegue encerrar a sessão neste aparelho.
   }
-  await clearSession();
-  resetSocialStore();
-  resetPhotoStore();
-  queryClient.clear();
+  const session = await endingSession;
+  // Uma revogação demorada não pode apagar uma entrada mais recente.
+  if (!(await clearSession(session?.sessionId ?? null))) return;
+  // Descarta também buscas que a tela ainda montada iniciou durante a revogação.
+  resetUserData();
   resetTo('/');
 }

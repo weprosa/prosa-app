@@ -83,11 +83,15 @@ Pendências do cadastro:
 Ausência conferida em `routes/api.php`:
 
 - Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
-- Telas principais (2026-12-08): conversas, mensagens, enviar mensagem, iniciar conversa ("Conversar"), perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão) e fotos. O app usa uma implementação em memória em `src/lib/social/`, com o formato esperado da API; `SOCIAL_DEMO = __DEV__` limita as fixtures ao desenvolvimento: em produção as conversas começam vazias, perfis retornam `null` e iniciar conversa rejeita com `SocialUnavailableError` (“As conversas chegam em breve.”). Trocar pela API real deve mexer só em `src/lib/social/social-service.ts`. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
+- Perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão), fotos de terceiros, desfazer match, bloquear, denunciar, não lidas e status online: sem rota. O app omite essas partes. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
 
 ### Capacidade implementada hoje: sugestões
 
 - `GET /v1/me/matches/suggestions` (Bearer, 30 chamadas por minuto) responde `{ suggestions: [{ profile_id, nickname, age, city, state, distance_km }] }`, com até 10 itens ordenados por afinidade. A lista vem vazia quando o onboarding não foi concluído, o e-mail não foi verificado ou faltam critérios como coordenadas e preferências. Sem foto, "ponto de conexão" ou ação de passar/curtir implementada nas rotas atuais. Fontes: `routes/api.php`, `app/Http/Controllers/Api/V1/MatchSuggestionController.php` e `app/Actions/Matching/ListMatchSuggestionsAction.php`.
+
+### Capacidade implementada hoje: matches e chat
+
+- Pedidos de interesse (`/v1/me/match-requests`), matches (`/v1/me/matches`), conversas e mensagens (`/v1/me/conversations/**`) e tempo real por Pusher (`/v1/broadcasting/auth`, canal `private-users.{id}.chat`, eventos `chat.message.sent` e `match.request.changed`). O contrato efetivo, verificado contra a API local, as decisões do app e a validação estão em [docs/contracts/matches-e-chat.md](../contracts/matches-e-chat.md); o cliente de tempo real, no [ADR 0019](0019-tempo-real-no-chat.md). Os dados de demonstração de `src/lib/social/` foram removidos.
 
 ## Consequências
 
