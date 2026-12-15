@@ -83,11 +83,18 @@ Pendências do cadastro:
 Ausência conferida em `routes/api.php`:
 
 - Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
-- Telas principais (2026-12-08): conversas, mensagens, enviar mensagem, iniciar conversa ("Conversar"), perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão) e fotos. O app usa uma implementação em memória em `src/lib/social/`, com o formato esperado da API; `SOCIAL_DEMO = __DEV__` limita as fixtures ao desenvolvimento: em produção as conversas começam vazias, perfis retornam `null` e iniciar conversa rejeita com `SocialUnavailableError` (“As conversas chegam em breve.”). Trocar pela API real deve mexer só em `src/lib/social/social-service.ts`. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
+- Telas principais (2026-12-08): conversas, mensagens, enviar mensagem, iniciar conversa ("Conversar", agora só depois do match), perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão) e fotos. O app usa uma implementação em memória em `src/lib/social/`, com o formato esperado da API; `SOCIAL_DEMO = __DEV__` limita as fixtures ao desenvolvimento: em produção as conversas começam vazias, perfis retornam `null` e iniciar conversa rejeita com `SocialUnavailableError` (“As conversas chegam em breve.”). Trocar pela API real deve mexer só em `src/lib/social/social-service.ts`. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
 
 ### Capacidade implementada hoje: sugestões
 
-- `GET /v1/me/matches/suggestions` (Bearer, 30 chamadas por minuto) responde `{ suggestions: [{ profile_id, nickname, age, city, state, distance_km }] }`, com até 10 itens ordenados por afinidade. A lista vem vazia quando o onboarding não foi concluído, o e-mail não foi verificado ou faltam critérios como coordenadas e preferências. Sem foto, "ponto de conexão" ou ação de passar/curtir implementada nas rotas atuais. Fontes: `routes/api.php`, `app/Http/Controllers/Api/V1/MatchSuggestionController.php` e `app/Actions/Matching/ListMatchSuggestionsAction.php`.
+- `GET /v1/me/matches/suggestions` (Bearer, 30 chamadas por minuto) responde `{ suggestions: [{ profile_id, nickname, age, city, state, distance_km }] }`, com até 10 itens ordenados por afinidade. A lista vem vazia quando o onboarding não foi concluído, o e-mail não foi verificado ou faltam critérios como coordenadas e preferências. Sem foto, "ponto de conexão" ou ação de passar. Pessoas com pedido pendente continuam na lista até haver match ou recusa. Fontes: `routes/api.php`, `app/Http/Controllers/Api/V1/MatchSuggestionController.php` e `app/Actions/Matching/ListMatchSuggestionsAction.php`.
+
+### Capacidade implementada hoje: interesse e match
+
+- `POST /v1/me/match-requests` com `{ recipient_id }` (Bearer, 30 por minuto) é o "Quero conhecer". Só aceita quem está nas suas sugestões (senão 404). Cria um pedido `pending` (201) ou, se a outra pessoa já tinha demonstrado interesse, aceita o pedido dela: é o match (200, `status: "accepted"`). Pedido recusado: 409. Resposta `{ data: { id, status, direction, profile: { id, nickname } } }`, com `direction` `sent` ou `received`.
+- `GET /v1/me/match-requests` lista os pendentes e `GET /v1/me/matches` os aceitos, com paginação por cursor (20 por página, `{ data, links, meta }`). `PATCH /v1/me/match-requests/{id}` com `status` `accepted` ou `declined` responde a um pedido recebido.
+- Conversas e mensagens (`/v1/me/conversations`, tempo real por Pusher em `POST /v1/broadcasting/auth`) exigem match aceito. O app ainda não usa essas rotas.
+- No app: `src/lib/matches/`. O Início e o perfil de outra pessoa enviam o interesse; o Início pula quem tem pedido enviado e pendente, lendo só a primeira página. A tela de match do Figma (03.xx) ainda não existe: o match é avisado com um toast. Fontes: `app/Http/Controllers/Api/V1/MatchRequestController.php`, `app/Actions/Matching/ManageMatchRequestsAction.php` e `app/Http/Resources/ProfileMatchResource.php`.
 
 ## Consequências
 

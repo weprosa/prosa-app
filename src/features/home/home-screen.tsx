@@ -19,7 +19,12 @@ import {
   Text,
   Wordmark,
 } from '@/design-system';
-import { SocialUnavailableError, useStartConversation } from '@/lib/social';
+import {
+  isUnavailableForInterest,
+  sentInterestIds,
+  usePendingMatchRequests,
+  useSendInterest,
+} from '@/lib/matches';
 
 import { useSuggestions } from './use-suggestions';
 
@@ -27,40 +32,65 @@ const cardEntrance = FadeIn.duration(motion.fast).reduceMotion(ReduceMotion.Syst
 
 export function HomeScreen() {
   const suggestions = useSuggestions();
-  const startConversation = useStartConversation();
-  const [passedIds, setPassedIds] = useState(() => new Set<number>());
+  const pendingRequests = usePendingMatchRequests();
+  const sendInterest = useSendInterest();
+  const [skippedIds, setSkippedIds] = useState(() => new Set<number>());
   const items = suggestions.data ?? [];
-  const current = items.find((item) => !passedIds.has(item.profile_id));
-  const passedCount = items.filter((item) => passedIds.has(item.profile_id)).length;
+  // A API só tira a pessoa das sugestões depois do match ou da recusa: quem já recebeu
+  // seu interesse e ainda não respondeu é pulado aqui.
+  const sentIds = sentInterestIds(pendingRequests.data);
+  const current = items.find(
+    (item) => !skippedIds.has(item.profile_id) && !sentIds.has(item.profile_id),
+  );
+  const position = current ? items.indexOf(current) + 1 : items.length;
+  const loading = suggestions.isPending || (pendingRequests.isPending && !pendingRequests.isError);
 
-  function handlePass() {
-    if (!current || startConversation.isPending) return;
-    // PROPOSTA: sem rota no back-end; os IDs passados ficam só nesta tela em memória.
-    setPassedIds((ids) => new Set(ids).add(current.profile_id));
+  function skip(profileId: number) {
+    setSkippedIds((ids) => new Set(ids).add(profileId));
   }
 
-  async function handleStartConversation() {
-    if (!current || startConversation.isPending) return;
+  function handlePass() {
+    if (!current || sendInterest.isPending) return;
+    // PROPOSTA: sem rota no back-end; quem você passou fica só nesta tela, em memória.
+    skip(current.profile_id);
+  }
 
-    try {
-      const conversationId = await startConversation.mutateAsync({
-        personId: current.profile_id,
-        nickname: current.nickname,
-        age: current.age,
-        city: current.city,
-      });
-      router.push(`/chat/${conversationId}`);
-    } catch (error) {
-      if (error instanceof SocialUnavailableError) {
-        showToast({ tone: 'info', title: error.message });
-        return;
-      }
-      showToast({
-        tone: 'error',
-        title: 'Não foi possível abrir a conversa',
-        message: 'Tente conversar de novo em instantes.',
-      });
-    }
+  function handleInterest() {
+    if (!current || sendInterest.isPending) return;
+    const { profile_id: profileId, nickname } = current;
+
+    sendInterest.mutate(profileId, {
+      onSuccess: (request) => {
+        skip(profileId);
+        if (request.status === 'accepted') {
+          showToast({
+            title: `Você e ${nickname} deram match!`,
+            message: 'Vocês dois querem se conhecer.',
+          });
+          return;
+        }
+        showToast({
+          title: 'Interesse enviado',
+          message: `Se ${nickname} também quiser te conhecer, vocês dão match.`,
+        });
+      },
+      onError: (error) => {
+        if (isUnavailableForInterest(error)) {
+          skip(profileId);
+          showToast({
+            tone: 'info',
+            title: `${nickname} não está mais disponível`,
+            message: 'Seguimos para a próxima sugestão.',
+          });
+          return;
+        }
+        showToast({
+          tone: 'error',
+          title: 'Não deu para enviar seu interesse',
+          message: 'Confira sua conexão e toque em Quero conhecer de novo.',
+        });
+      },
+    });
   }
 
   return (
@@ -70,12 +100,12 @@ export function HomeScreen() {
           <Wordmark />
           {current ? (
             <Text variant="bodySmall" color="textSecondary" accessibilityLiveRegion="polite">
-              {passedCount + 1} de {items.length} hoje
+              {position} de {items.length} hoje
             </Text>
           ) : null}
         </View>
 
-        {suggestions.isPending ? (
+        {loading ? (
           <View style={styles.centered}>
             <ActivityIndicator color={colors.primary} accessibilityLabel="Buscando sugestões" />
           </View>
@@ -139,7 +169,7 @@ export function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Ver perfil de ${current.nickname}, ${current.age} anos`}
                   accessibilityHint="Abre as informações dessa pessoa"
-                  disabled={startConversation.isPending}
+                  disabled={sendInterest.isPending}
                   onPress={() =>
                     router.push({
                       pathname: '/person/[id]',
@@ -180,15 +210,16 @@ export function HomeScreen() {
                 <Button
                   label="Passar"
                   variant="secondary"
-                  disabled={startConversation.isPending}
+                  disabled={sendInterest.isPending}
                   onPress={handlePass}
                 />
               </View>
-              <View style={styles.conversationAction}>
+              <View style={styles.interestAction}>
                 <Button
-                  label="Conversar"
-                  loading={startConversation.isPending}
-                  onPress={handleStartConversation}
+                  label="Quero conhecer"
+                  icon="heart-outline"
+                  loading={sendInterest.isPending}
+                  onPress={handleInterest}
                 />
               </View>
             </View>
@@ -239,5 +270,5 @@ const styles = StyleSheet.create({
   location: { alignItems: 'flex-start' },
   actions: { flexDirection: 'row', gap: spacing.sm },
   passAction: { flex: 2 },
-  conversationAction: { flex: 3 },
+  interestAction: { flex: 3 },
 });

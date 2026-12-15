@@ -15,6 +15,12 @@ import {
   showToast,
   spacing,
 } from '@/design-system';
+import {
+  isUnavailableForInterest,
+  sentInterestIds,
+  usePendingMatchRequests,
+  useSendInterest,
+} from '@/lib/matches';
 import { paramNumber, paramString } from '@/lib/route-params';
 import {
   SocialUnavailableError,
@@ -42,6 +48,9 @@ export function PersonProfileScreen() {
   const validId = Number.isInteger(personId) && personId !== 0;
   const profile = usePersonProfile(validId ? personId : NaN);
   const conversation = useStartConversation();
+  const pendingRequests = usePendingMatchRequests();
+  const sendInterest = useSendInterest();
+  const [matchedNow, setMatchedNow] = useState(false);
   const starting = useRef(false);
   const [tab, setTab] = useState<ProfileTab>('information');
   const fallbackAge = paramNumber(params.age) ?? NaN;
@@ -49,7 +58,8 @@ export function PersonProfileScreen() {
   const nickname = person?.nickname ?? (paramString(params.nickname)?.trim() || 'Perfil');
   const age =
     person?.age ?? (Number.isInteger(fallbackAge) && fallbackAge >= 18 ? fallbackAge : null);
-  const matched = person?.matched ?? false;
+  const matched = matchedNow || (person?.matched ?? false);
+  const interestSent = validId && sentInterestIds(pendingRequests.data).has(personId);
   const city = person ? person.city : paramString(params.city)?.trim() || null;
 
   function goBack() {
@@ -85,6 +95,41 @@ export function PersonProfileScreen() {
         },
       },
     );
+  }
+
+  function handleInterest() {
+    if (!validId || sendInterest.isPending || interestSent) return;
+    sendInterest.mutate(personId, {
+      onSuccess: (request) => {
+        if (request.status === 'accepted') {
+          setMatchedNow(true);
+          showToast({
+            title: `Você e ${nickname} deram match!`,
+            message: 'Vocês dois querem se conhecer.',
+          });
+          return;
+        }
+        showToast({
+          title: 'Interesse enviado',
+          message: `Se ${nickname} também quiser te conhecer, vocês dão match.`,
+        });
+      },
+      onError: (error) => {
+        if (isUnavailableForInterest(error)) {
+          showToast({
+            tone: 'info',
+            title: `${nickname} não está mais disponível`,
+            message: 'Volte ao Início para ver outras sugestões.',
+          });
+          return;
+        }
+        showToast({
+          tone: 'error',
+          title: 'Não deu para enviar seu interesse',
+          message: 'Confira sua conexão e toque em Quero conhecer de novo.',
+        });
+      },
+    });
   }
 
   const topBar = (
@@ -141,12 +186,29 @@ export function PersonProfileScreen() {
                 <ConnectionPoint text={person.connectionPoint} />
               </View>
             ) : null}
-            <Button
-              label="Conversar"
-              icon="chatbubble-outline"
-              loading={conversation.isPending}
-              onPress={startConversation}
-            />
+            {matched ? (
+              <Button
+                label="Conversar"
+                icon="chatbubble-outline"
+                loading={conversation.isPending}
+                onPress={startConversation}
+              />
+            ) : interestSent ? (
+              <Button
+                label="Interesse enviado"
+                icon="checkmark"
+                variant="secondary"
+                disabled
+                accessibilityHint={`Vocês dão match se ${nickname} também quiser te conhecer`}
+              />
+            ) : (
+              <Button
+                label="Quero conhecer"
+                icon="heart-outline"
+                loading={sendInterest.isPending}
+                onPress={handleInterest}
+              />
+            )}
           </View>
         </>
       }
