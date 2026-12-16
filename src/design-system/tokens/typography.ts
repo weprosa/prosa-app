@@ -25,6 +25,7 @@ export const typography = {
   },
   title: { fontFamily: fontFamily.serif, fontSize: 34, lineHeight: 42, letterSpacing: -0.25 },
   wordmark: { fontFamily: fontFamily.serifSemiBold, fontSize: 30, lineHeight: 36 },
+  headline: { fontFamily: fontFamily.serif, fontSize: 28, lineHeight: 36 },
   heading: { fontFamily: fontFamily.serif, fontSize: 22, lineHeight: 30 },
   quote: { fontFamily: fontFamily.serifItalic, fontSize: 20, lineHeight: 30 },
   reading: { fontFamily: fontFamily.serif, fontSize: 18, lineHeight: 28 },

@@ -2,33 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button, IconButton, Notice, Screen, showToast, spacing } from '@/design-system';
+import { ApiError } from '@/lib/api/client';
 import {
-  borderWidths,
-  Button,
-  colors,
-  ConnectionPoint,
-  elevation,
-  IconButton,
-  Notice,
-  radii,
-  Screen,
-  showToast,
-  spacing,
-} from '@/design-system';
+  findRequestFor,
+  hasSentInterest,
+  useMatches,
+  usePendingRequests,
+  useSendInterest,
+} from '@/lib/matches';
 import { paramNumber, paramString } from '@/lib/route-params';
-import {
-  SocialUnavailableError,
-  usePersonProfile,
-  useStartConversation,
-  type MyPhoto,
-} from '@/lib/social';
+import { getActiveSessionId } from '@/lib/session-reset';
 
-import { ProfileContent, type ProfileTab } from './components/profile-content';
 import { ProfileHeader } from './components/profile-header';
-import { ProfileInformation } from './components/profile-information';
-import { ProfileStatus } from './components/profile-status';
-
-const PHOTOS: readonly MyPhoto[] = [];
 
 export function PersonProfileScreen() {
   const params = useLocalSearchParams<{
@@ -39,68 +25,86 @@ export function PersonProfileScreen() {
     from?: string | string[];
   }>();
   const personId = paramNumber(params.id) ?? NaN;
-  const validId = Number.isInteger(personId) && personId !== 0;
-  const profile = usePersonProfile(validId ? personId : NaN);
-  const conversation = useStartConversation();
-  const starting = useRef(false);
-  const [tab, setTab] = useState<ProfileTab>('information');
-  const fallbackAge = paramNumber(params.age) ?? NaN;
-  const person = profile.data;
-  const nickname = person?.nickname ?? (paramString(params.nickname)?.trim() || 'Perfil');
-  const age =
-    person?.age ?? (Number.isInteger(fallbackAge) && fallbackAge >= 18 ? fallbackAge : null);
-  const matched = person?.matched ?? false;
-  const city = person ? person.city : paramString(params.city)?.trim() || null;
+  const validId = Number.isSafeInteger(personId) && personId > 0;
+  const matches = useMatches();
+  const pending = usePendingRequests();
+  const interest = useSendInterest();
+  const sending = useRef(false);
+  const [unavailablePersonId, setUnavailablePersonId] = useState<number | null>(null);
+  const unavailable = unavailablePersonId === personId;
+  const routeAge = paramNumber(params.age) ?? NaN;
+  const nickname = paramString(params.nickname)?.trim() || 'Perfil';
+  const age = Number.isInteger(routeAge) && routeAge >= 18 ? routeAge : null;
+  const city = paramString(params.city)?.trim() || null;
+  const matched = findRequestFor(matches.data, personId)?.status === 'accepted';
+  const sent =
+    hasSentInterest(pending.data, personId) ||
+    (interest.data?.person.id === personId && interest.data.status === 'pending');
+  const stateUnavailable =
+    !matched && (!matches.data || !pending.data || matches.isError || pending.isError);
+  const checking = !matched && (matches.isPending || pending.isPending);
 
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace('/home');
   }
 
-  function startConversation() {
-    if (starting.current || !validId) return;
-    if (paramString(params.from) === 'chat' && router.canGoBack()) {
-      router.back();
+  function openChat() {
+    if (paramString(params.from) === 'chat' && router.canGoBack()) router.back();
+    else router.navigate({ pathname: '/chat/[personId]', params: { personId, nickname } });
+  }
+
+  async function handlePrimaryAction() {
+    if (!validId || sending.current) return;
+    if (matched) {
+      openChat();
       return;
     }
-    starting.current = true;
-    conversation.mutate(
-      { personId, nickname, age, city },
-      {
-        onSuccess: (conversationId) =>
-          router.navigate({ pathname: '/chat/[id]', params: { id: conversationId } }),
-        onError: (error) => {
-          if (error instanceof SocialUnavailableError) {
-            showToast({ tone: 'info', title: error.message });
-            return;
-          }
+    if (sent || stateUnavailable || unavailable) return;
+    sending.current = true;
+    const sessionId = getActiveSessionId();
+    try {
+      const request = await interest.mutateAsync(personId);
+      if (getActiveSessionId() !== sessionId) return;
+      if (request.status === 'accepted') {
+        router.push({
+          pathname: '/match/[personId]',
+          params: { personId, nickname: request.person.nickname },
+        });
+      } else if (request.status === 'pending') {
+        showToast({
+          tone: 'info',
+          title: 'Interesse enviado',
+          message: `Se ${nickname} também quiser conhecer você, a conversa abre.`,
+        });
+      }
+    } catch (error) {
+      if (getActiveSessionId() !== sessionId) return;
+      if (error instanceof ApiError) {
+        if (error.status === 401) return;
+        if (error.status === 409 || error.status === 404) {
+          setUnavailablePersonId(personId);
           showToast({
-            tone: 'error',
-            title: 'Não deu para abrir a conversa',
-            message: 'Confira sua conexão e toque em Conversar para tentar de novo.',
+            tone: 'info',
+            title: 'Essa pessoa não está mais disponível.',
+            message: 'Continue conhecendo pessoas.',
           });
-        },
-        onSettled: () => {
-          starting.current = false;
-        },
-      },
-    );
+          return;
+        }
+      }
+      showToast({
+        tone: 'error',
+        title: 'Não deu para enviar o interesse',
+        message: 'Espere um pouco antes de tentar de novo.',
+      });
+    } finally {
+      sending.current = false;
+    }
   }
 
   const topBar = (
     <View style={styles.topBar}>
       <IconButton icon="chevron-back" accessibilityLabel="Voltar" onPress={goBack} />
-      <IconButton
-        icon="ellipsis-horizontal"
-        accessibilityLabel="Mais opções do perfil"
-        onPress={() =>
-          showToast({
-            tone: 'info',
-            title: 'Mais opções em breve',
-            message: 'Denunciar e bloquear chegam em breve.',
-          })
-        }
-      />
     </View>
   );
 
@@ -111,75 +115,40 @@ export function PersonProfileScreen() {
         <Notice message="Não encontramos esse perfil. Volte e escolha uma pessoa de novo." />
       </Screen>
     );
-  if (profile.data === undefined)
-    return (
-      <Screen>
-        {topBar}
-        <ProfileStatus
-          error={profile.isError}
-          retrying={profile.isFetching}
-          onRetry={() => void profile.refetch()}
-        />
-      </Screen>
-    );
 
   return (
-    <ProfileContent
-      header={
-        <>
-          {topBar}
-          <View style={styles.header}>
-            <ProfileHeader
-              nickname={nickname}
-              age={age}
-              city={city}
-              photoUrl={person?.photoUrl}
-              blurred={!matched}
-            />
-            {person?.connectionPoint ? (
-              <View style={styles.connection}>
-                <ConnectionPoint text={person.connectionPoint} />
-              </View>
-            ) : null}
-            <Button
-              label="Conversar"
-              icon="chatbubble-outline"
-              loading={conversation.isPending}
-              onPress={startConversation}
-            />
-          </View>
-        </>
-      }
-      information={
-        <ProfileInformation
-          about={person?.about}
-          basics={person?.basics ?? []}
-          emptyMessage={`Em breve você vai ver mais sobre ${nickname} aqui.`}
+    <Screen scroll>
+      {topBar}
+      <View style={styles.header}>
+        <ProfileHeader nickname={nickname} age={age} city={city} />
+        <Button
+          label={matched ? 'Conversar' : sent ? 'Interesse enviado' : 'Quero conhecer'}
+          icon={matched ? 'chatbubble-outline' : undefined}
+          loading={interest.isPending || checking}
+          disabled={!matched && (sent || stateUnavailable || unavailable)}
+          onPress={() => void handlePrimaryAction()}
         />
-      }
-      tab={tab}
-      onChangeTab={setTab}
-      nickname={nickname}
-      photos={PHOTOS}
-      photosLocked={!matched}
-      photosMessage={
-        matched
-          ? 'Ainda não há fotos neste perfil.'
-          : 'As fotos aparecem depois que vocês derem match.'
-      }
-    />
+        {stateUnavailable && !checking ? (
+          <>
+            <Notice message="Não deu para conferir seu interesse. Confira sua conexão e tente de novo." />
+            <Button
+              label="Tentar de novo"
+              variant="secondary"
+              loading={matches.isFetching || pending.isFetching}
+              onPress={() => {
+                void matches.refetch();
+                void pending.refetch();
+              }}
+            />
+          </>
+        ) : null}
+      </View>
+      <Notice message={`Em breve, você vai poder ler aqui o que ${nickname} contou sobre si.`} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', justifyContent: 'space-between' },
+  topBar: { flexDirection: 'row' },
   header: { gap: spacing.lg, paddingBottom: spacing.lg },
-  connection: {
-    backgroundColor: colors.background,
-    borderWidth: borderWidths.default,
-    borderColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.md,
-    ...elevation.card,
-  },
 });

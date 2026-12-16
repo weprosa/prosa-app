@@ -9,7 +9,7 @@ import { useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { colors, showToast, ToastHost } from '@/design-system';
@@ -18,14 +18,38 @@ import {
   useStepTransitionOptions,
 } from '@/features/onboarding/components/step-transition';
 import { onSessionExpired } from '@/lib/api/client';
-import { resetLocationSync } from '@/lib/location-sync';
 import { resetTo } from '@/lib/navigation';
-import { resetPhotoStore } from '@/lib/photos';
 import { queryClient } from '@/lib/query-client';
-import { resetSocialStore } from '@/lib/social';
+import { useRealtimeSync } from '@/lib/realtime-sync';
+import {
+  activateStoredSession,
+  getActiveSessionId,
+  resetUserData,
+  subscribeActiveSession,
+} from '@/lib/session-reset';
 import { useLocationSyncOnForeground } from '@/lib/use-location-sync';
 
 SplashScreen.preventAutoHideAsync();
+
+function AuthenticatedRealtimeSync({ sessionId }: { sessionId: string }) {
+  useRealtimeSync(sessionId);
+  return null;
+}
+
+function RealtimeSync() {
+  const sessionId = useSyncExternalStore(
+    subscribeActiveSession,
+    getActiveSessionId,
+    getActiveSessionId,
+  );
+
+  useEffect(() => {
+    // Ler o armazenamento não chama a API nem mostra aviso sem sessão.
+    void activateStoredSession().catch(() => undefined);
+  }, []);
+
+  return sessionId ? <AuthenticatedRealtimeSync key={sessionId} sessionId={sessionId} /> : null;
+}
 
 export default function RootLayout() {
   useLocationSyncOnForeground();
@@ -48,10 +72,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     return onSessionExpired(() => {
-      resetLocationSync();
-      resetSocialStore();
-      resetPhotoStore();
-      queryClient.clear();
+      resetUserData();
       showToast({
         tone: 'error',
         title: 'Sua sessão expirou',
@@ -66,6 +87,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView>
       <QueryClientProvider client={queryClient}>
+        <RealtimeSync />
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
@@ -73,6 +95,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: colors.background },
           }}
         >
+          <Stack.Screen name="match/[personId]" options={{ presentation: 'modal' }} />
           {ONBOARDING_STEP_ROUTES.map((name) => (
             <Stack.Screen key={name} name={name} options={stepTransition} />
           ))}

@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputInstance,
   type TextInputProps,
@@ -59,10 +60,19 @@ export function TextField({
   secureTextEntry,
   onFocus,
   onBlur,
+  onContentSizeChange,
   ref,
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const { fontScale } = useWindowDimensions();
+  const [contentHeight, setContentHeight] = useState(0);
+  const pillMultiline = variant === 'pill' && !!rest.multiline;
+  const lineHeight = typography.body.lineHeight * Math.min(fontScale, MAX_FONT_SCALE);
+  const verticalPadding = spacing.sm * 2;
+  const maxHeight = lineHeight * sizes.composerMaxLines + verticalPadding;
+  const inputHeight = Math.max(sizes.field, Math.min(contentHeight, maxHeight));
+  const expanded = contentHeight > lineHeight + verticalPadding;
   // Campo de senha ganha o botão de mostrar/ocultar à direita.
   const isPassword = !!secureTextEntry;
   const [revealed, setRevealed] = useState(false);
@@ -89,6 +99,11 @@ export function TextField({
         selectionColor={colors.primary}
         cursorColor={colors.primary}
         {...rest}
+        scrollEnabled={pillMultiline ? true : rest.scrollEnabled}
+        onContentSizeChange={(event) => {
+          if (pillMultiline) setContentHeight(event.nativeEvent.contentSize.height);
+          onContentSizeChange?.(event);
+        }}
         secureTextEntry={isPassword && !revealed}
         onFocus={(event) => {
           setFocused(true);
@@ -106,6 +121,9 @@ export function TextField({
           !!trailingIcon && styles.inputWithToggle,
           !!error && styles.inputError,
           variant === 'pill' && styles.inputPill,
+          pillMultiline && styles.inputPillMultiline,
+          pillMultiline && { height: inputHeight, maxHeight },
+          pillMultiline && expanded && styles.inputExpanded,
         ]}
       />
       {variant === 'default' ? (
@@ -232,6 +250,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: spacing.none,
   },
+  inputPillMultiline: {
+    lineHeight: typography.body.lineHeight,
+    includeFontPadding: false,
+    textAlignVertical: 'top',
+  },
+  inputExpanded: { borderRadius: radii.card },
   inputWrap: { justifyContent: 'center' },
   inputWithAction: { flex: 1, minWidth: 0 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

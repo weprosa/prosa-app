@@ -37,6 +37,11 @@ export const sizes = {
   /** Rádio dos cartões de escolha; o cartão inteiro recebe o toque. */
   choiceIndicator: 20,
   bubbleMaxWidth: '85%',
+  /** Diâmetros dos círculos da marca de conexão. */
+  connectionMarkSm: 40,
+  connectionMarkLg: 56,
+  /** Limite de linhas do composer em pílula. */
+  composerMaxLines: 5,
   avatarSm: 48,
   avatarMd: 64,
   avatarLg: 120,

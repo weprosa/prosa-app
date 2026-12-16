@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeOutUp, SlideInUp } from 'react-native-reanimated';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeOutUp, ReduceMotion, SlideInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radii, sizes, spacing } from '../tokens';
@@ -35,6 +35,11 @@ function subscribe(listener: () => void) {
 /** Mostra um aviso passageiro no topo da tela. Precisa de `<ToastHost />` na raiz. */
 export function showToast(toast: ToastInput) {
   setCurrent({ ...toast, id: ++nextId });
+  if (Platform.OS === 'ios') {
+    AccessibilityInfo.announceForAccessibility(
+      [toast.title, toast.message].filter(Boolean).join(' '),
+    );
+  }
 }
 
 const TONES = {
@@ -61,8 +66,8 @@ export function ToastHost() {
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + spacing.xs }]}>
       <Animated.View
         key={toast.id}
-        entering={animated ? SlideInUp : undefined}
-        exiting={animated ? FadeOutUp : undefined}
+        entering={animated ? SlideInUp.reduceMotion(ReduceMotion.System) : undefined}
+        exiting={animated ? FadeOutUp.reduceMotion(ReduceMotion.System) : undefined}
         style={styles.wrap}
       >
         <Pressable

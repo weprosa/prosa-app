@@ -1,82 +1,210 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Avatar,
-  Badge,
+  borderWidths,
+  Button,
   colors,
+  ConnectionMark,
   IconButton,
   Notice,
   Screen,
-  showToast,
   sizes,
   spacing,
   Text,
   TextButton,
   TextField,
-  borderWidths,
 } from '@/design-system';
 import { formatListTime } from '@/lib/format';
+import { useMatches } from '@/lib/matches';
+import { useRealtimeStatus } from '@/lib/realtime';
 import { useConversations, type Conversation } from '@/lib/social';
 
+import { NewConnections } from './components/new-connections';
+import { displayName, openChat } from './person';
+import { usePolling, useScreenActive } from './use-screen-sync';
+
+const LIST_POLLING_MS = 15_000;
+
 function normalize(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR');
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR');
 }
 
 function ConversationRow({ conversation }: { conversation: Conversation }) {
-  const unread = conversation.unreadCount > 0;
-  const time = formatListTime(conversation.lastMessage.sentAt);
+  const { person, lastMessage } = conversation;
+  const name = displayName(person.nickname);
+  const time = lastMessage ? formatListTime(lastMessage.sentAt) : '';
+  const preview = lastMessage
+    ? `${lastMessage.fromMe ? 'Você: ' : ''}${lastMessage.text}`
+    : 'Comece a conversa.';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${conversation.person.nickname}${unread ? ', conversa não lida' : ''}. ${conversation.lastMessage.fromMe ? 'Você: ' : ''}${conversation.lastMessage.text}. ${time}`}
-      onPress={() => router.push(`/chat/${conversation.id}`)}
+      accessibilityLabel={`${name}. ${preview}${time ? `. ${time}` : ''}`}
+      onPress={() => openChat(person)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Avatar name={conversation.person.nickname} uri={conversation.person.photoUrl} />
+      <Avatar name={person.nickname} />
       <View style={styles.preview}>
         <View style={styles.line}>
           <Text variant="button" numberOfLines={1} style={styles.grow}>
-            {conversation.person.nickname}
+            {name}
           </Text>
-          <Text variant={unread ? 'label' : 'bodySmall'} color={unread ? 'link' : 'textSecondary'}>
+          <Text variant="bodySmall" color="textSecondary">
             {time}
           </Text>
         </View>
-        <View style={styles.line}>
-          <Text
-            variant={unread ? 'link' : 'bodySmall'}
-            color={unread ? 'text' : 'textSecondary'}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={styles.grow}
-          >
-            {conversation.lastMessage.fromMe && conversation.lastMessage.text ? 'Você: ' : ''}
-            {conversation.lastMessage.text || 'Comece a conversa.'}
-          </Text>
-          {unread ? (
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Badge dot />
-            </View>
-          ) : null}
-        </View>
+        <Text variant="bodySmall" color="textSecondary" numberOfLines={1}>
+          {preview}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
+function NoConnections() {
+  return (
+    <View style={styles.state}>
+      <ConnectionMark size="lg" />
+      <View style={styles.stateText}>
+        <Text variant="headline" align="center" accessibilityRole="header">
+          Toda boa prosa começa com uma conexão.
+        </Text>
+        <Text color="textSecondary" align="center">
+          Conheça pessoas que combinam com você.
+        </Text>
+      </View>
+      <View style={styles.stateAction}>
+        <Button label="Conhecer pessoas" onPress={() => router.navigate('/home')} />
+      </View>
+    </View>
+  );
+}
+
 export function ConversationsScreen() {
-  const query = useConversations();
+  const conversationsQuery = useConversations();
+  const matchesQuery = useMatches();
+  const { refetch: refetchConversations } = conversationsQuery;
+  const { refetch: refetchMatches } = matchesQuery;
+  const active = useScreenActive();
+  const realtimeStatus = useRealtimeStatus();
   const [searchVisible, setSearchVisible] = useState(false);
   const [search, setSearch] = useState('');
-  const conversations = query.data ?? [];
-  const filtered = conversations.filter((item) =>
-    normalize(item.person.nickname).includes(normalize(search.trim())),
+
+  // Aproveita uma busca em andamento, inclusive a da montagem, em vez de repeti-la.
+  function refresh() {
+    return Promise.all([
+      refetchConversations({ cancelRefetch: false }),
+      refetchMatches({ cancelRefetch: false }),
+    ]);
+  }
+
+  useEffect(() => {
+    if (!active) return;
+    void refetchConversations({ cancelRefetch: false });
+    void refetchMatches({ cancelRefetch: false });
+  }, [active, refetchConversations, refetchMatches]);
+
+  usePolling(refresh, LIST_POLLING_MS, active && realtimeStatus !== 'connected');
+
+  const conversations = conversationsQuery.data ?? [];
+  const peopleWithConversation = new Set(conversations.map((item) => item.person.id));
+  const connections = (matchesQuery.data ?? []).filter(
+    (match) => !peopleWithConversation.has(match.person.id),
   );
+  const term = normalize(search.trim());
+  const matchesSearch = (item: { person: { nickname: string } }) =>
+    normalize(displayName(item.person.nickname)).includes(term);
+  const visibleConversations = conversations.filter(matchesSearch);
+  const visibleConnections = connections.filter(matchesSearch);
+
+  const loading = conversationsQuery.isPending || matchesQuery.isPending;
+  const matchesFailed = matchesQuery.isError && !matchesQuery.data;
+  // Sem os matches não dá para afirmar que a pessoa não tem conexões.
+  const failed =
+    (conversationsQuery.isError && !conversationsQuery.data) ||
+    (matchesFailed && conversations.length === 0);
+  const retrying = conversationsQuery.isFetching || matchesQuery.isFetching;
+  const isEmpty = conversations.length === 0 && connections.length === 0;
+
+  function renderContent() {
+    if (loading) {
+      return (
+        <View style={styles.state}>
+          <ActivityIndicator color={colors.link} accessibilityLabel="Carregando conversas" />
+          <Text color="textSecondary">Carregando suas conversas...</Text>
+        </View>
+      );
+    }
+    if (failed) {
+      return (
+        <View style={styles.state}>
+          <Notice message="Não deu para carregar suas conversas. Confira sua conexão e tente de novo." />
+          <TextButton
+            label={retrying ? 'Tentando de novo...' : 'Tentar de novo'}
+            disabled={retrying}
+            onPress={() => void refresh()}
+          />
+        </View>
+      );
+    }
+    if (isEmpty) return <NoConnections />;
+
+    return (
+      <FlatList
+        style={styles.list}
+        data={visibleConversations}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => <ConversationRow conversation={item} />}
+        ItemSeparatorComponent={Separator}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <>
+            {matchesFailed ? (
+              <View style={styles.headerNotice}>
+                <Notice message="Não deu para carregar suas novas conexões." />
+                <TextButton
+                  label={matchesQuery.isFetching ? 'Tentando de novo...' : 'Tentar de novo'}
+                  disabled={matchesQuery.isFetching}
+                  onPress={() => void refetchMatches()}
+                />
+              </View>
+            ) : null}
+            {visibleConnections.length > 0 ? (
+              <NewConnections connections={visibleConnections} />
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
+          term ? (
+            visibleConnections.length === 0 ? (
+              <View style={styles.state}>
+                <Text color="textSecondary" align="center">
+                  Ninguém com esse apelido por aqui. Tente outro nome.
+                </Text>
+                <TextButton label="Limpar busca" onPress={() => setSearch('')} />
+              </View>
+            ) : undefined
+          ) : (
+            <View style={styles.state}>
+              <Text color="textSecondary" align="center">
+                Escolha uma conexão e comece a primeira conversa.
+              </Text>
+            </View>
+          )
+        }
+      />
+    );
+  }
+
   return (
     <Screen bottomInset={false}>
       <View style={styles.header}>
@@ -84,27 +212,21 @@ export function ConversationsScreen() {
           Conversas
         </Text>
         <IconButton
-          icon="search-outline"
+          icon={searchVisible ? 'close' : 'search-outline'}
           variant="surface"
-          accessibilityLabel={searchVisible ? 'Fechar busca' : 'Buscar conversa'}
+          accessibilityLabel={searchVisible ? 'Fechar busca' : 'Buscar por apelido'}
           accessibilityState={{ expanded: searchVisible }}
           onPress={() => {
             setSearchVisible(!searchVisible);
             setSearch('');
           }}
         />
-        <IconButton
-          icon="notifications-outline"
-          variant="surface"
-          accessibilityLabel="Notificações"
-          onPress={() => showToast({ title: 'As notificações chegam em breve.', tone: 'info' })}
-        />
       </View>
       {searchVisible ? (
         <View style={styles.search}>
           <TextField
             label="Buscar por apelido"
-            placeholder="Buscar conversa..."
+            placeholder="Digite um apelido..."
             value={search}
             onChangeText={setSearch}
             autoFocus
@@ -113,41 +235,7 @@ export function ConversationsScreen() {
           />
         </View>
       ) : null}
-      {query.isPending ? (
-        <View style={styles.state}>
-          <ActivityIndicator color={colors.link} accessibilityLabel="Carregando conversas" />
-          <Text color="textSecondary">Carregando suas conversas...</Text>
-        </View>
-      ) : query.isError && !query.data ? (
-        <View style={styles.state}>
-          <Notice message="Não deu para carregar suas conversas. Tente de novo." />
-          <TextButton label="Tentar de novo" onPress={() => void query.refetch()} />
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ConversationRow conversation={item} />}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={filtered.length ? undefined : styles.emptyList}
-          ListEmptyComponent={
-            <View style={styles.state}>
-              <Text color="textSecondary" align="center">
-                {search.trim()
-                  ? 'Nenhuma conversa com esse apelido. Tente outro nome.'
-                  : 'Quando você começar uma conversa, ela aparece aqui.'}
-              </Text>
-              {search.trim() ? (
-                <TextButton label="Limpar busca" onPress={() => setSearch('')} />
-              ) : (
-                <TextButton label="Ir para o início" onPress={() => router.push('/home')} />
-              )}
-            </View>
-          }
-        />
-      )}
+      {renderContent()}
     </Screen>
   );
 }
@@ -159,9 +247,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     paddingBottom: spacing.md,
-    flexWrap: 'wrap',
   },
   search: { paddingBottom: spacing.md },
+  // A lista ocupa a margem da tela para a faixa de conexões rolar até a borda.
+  list: { flex: 1, marginHorizontal: -spacing.screen },
+  listContent: { flexGrow: 1, paddingHorizontal: spacing.screen },
+  headerNotice: { paddingBottom: spacing.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -181,8 +272,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
     paddingVertical: spacing.lg,
   },
-  emptyList: { flexGrow: 1 },
+  stateText: { gap: spacing.xs },
+  stateAction: { alignSelf: 'stretch' },
 });
