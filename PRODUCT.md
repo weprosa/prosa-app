@@ -12,19 +12,19 @@ Adultos no Brasil que querem conhecer alguém para se relacionar e estão cansad
 
 ## Product Purpose
 
-O Prosa é um app para conhecer pessoas. Antes de ver qualquer perfil, a pessoa passa por um onboarding de perguntas (por exemplo, o que gosta de fazer). Com as respostas, a IA monta uma análise do perfil dela e depois procura pessoas com perfil parecido. Só quando o match acontece as fotos aparecem, e a partir daí as duas pessoas podem conversar, trocar fotos e marcar encontros.
+O Prosa é um app para conhecer pessoas. Antes de ver qualquer perfil, a pessoa passa por um onboarding de perguntas (por exemplo, o que gosta de fazer). Com as respostas, a IA monta uma análise do perfil dela e depois procura pessoas com perfil parecido. Antes do match, a foto aparece só desfocada (quando a pessoa escolheu mostrar as fotos); só quando o match acontece a foto nítida aparece, e a partir daí as duas pessoas podem conversar, trocar fotos e marcar encontros.
 
 O objetivo atual é um MVP funcional.
 
 ## Positioning
 
-Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e a foto só é revelada depois do match. "Antes do rosto, a pessoa."
+Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e a foto nítida só é revelada depois do match. "Antes do rosto, a pessoa."
 
 ## Operating Context
 
 - Equipe de três: app (este repositório), back-end em PHP/Laravel, e IA. Cada um com seu repositório dentro da pasta `prosa/`.
 - O app conversa só com o back-end. A IA fica atrás dele.
-- Fluxo: boas-vindas → criar conta ou entrar → onboarding de perguntas → análise do perfil → matches → fotos reveladas → conversa.
+- Fluxo: boas-vindas → criar conta ou entrar → onboarding de perguntas → análise do perfil → sugestões → "Quero conhecer" (interesse) → match quando o interesse é mútuo → fotos reveladas → conversa.
 
 ## Capabilities and Constraints
 
@@ -57,7 +57,7 @@ Ainda não decidido:
 
 ## Product Principles
 
-1. A pessoa antes do rosto: nada de foto de terceiros antes do match.
+1. A pessoa antes do rosto: nada de foto **nítida** de terceiros antes do match. Antes dele, no máximo a versão desfocada gerada no servidor, e só para quem escolheu mostrar as fotos ([ADR 0016](docs/adr/0016-foto-desfocada-antes-do-match.md)).
 2. Conversa é o produto: o que a pessoa escreve vale mais que qualquer efeito visual.
 3. Pedir só o necessário, na hora em que faz sentido (dados, permissões, passos).
 4. Dado pessoal é sensível por padrão: respostas, localização e fotos são tratadas como tal.

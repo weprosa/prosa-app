@@ -1,6 +1,6 @@
 # 0016. Foto desfocada antes do match
 
-- Status: Proposto (depende do back-end entregar a versão desfocada)
+- Status: Aceito (2026-12-15). A implementação depende de o back-end entregar a versão desfocada.
 - Data: 2026-12-08
 
 ## Contexto
@@ -21,6 +21,6 @@ Hoje a API não devolve foto nenhuma: `GET /v1/me/matches/suggestions` traz só 
 
 ## Consequências
 
-- Muda o princípio 1 do PRODUCT.md e o limite 3 do AGENTS.md, de "nada de foto de terceiros antes do match" para "nada de foto **nítida** de terceiros antes do match". Os dois arquivos devem ser atualizados quando este ADR for aceito.
+- Muda o princípio 1 do PRODUCT.md e o limite 3 do AGENTS.md, de "nada de foto de terceiros antes do match" para "nada de foto **nítida** de terceiros antes do match". Os dois arquivos foram atualizados com o aceite (2026-12-15), seguindo o Figma novo do Início, do perfil e do match.
 - Exige acordo com o responsável pelo back-end sobre geração, armazenamento e cache da versão desfocada.
 - Até lá, as telas funcionam com o placeholder.

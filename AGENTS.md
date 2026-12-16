@@ -12,7 +12,7 @@ Leia antes de mudar qualquer coisa:
 
 1. **Só este repositório.** Back-end (Laravel) e IA têm repositórios e responsáveis próprios. Não crie código de servidor nem de IA aqui, e não invente contrato de API: o que não estiver confirmado em [ADR 0008](docs/adr/0008-integracao-com-o-back-end.md) é proposta e deve ser marcado como tal.
 2. **O app nunca fala com um modelo de IA diretamente.** Toda análise de perfil e todo match passam pelo back-end. Nenhuma chave de IA, nenhum segredo, entra no app: `EXPO_PUBLIC_*` é público.
-3. **Foto só depois do match.** Nenhuma tela mostra foto de outra pessoa antes de o back-end confirmar o match. É a regra central do produto.
+3. **Foto nítida só depois do match.** Antes de o back-end confirmar o match, a foto de outra pessoa só aparece na versão desfocada **gerada no servidor**; o app nunca recebe nem mostra a nítida antes disso ([ADR 0016](docs/adr/0016-foto-desfocada-antes-do-match.md)). Com fotos `private` ou sem escolha de visibilidade, nada aparece, nem depois do match ([ADR 0017](docs/adr/0017-onboarding-em-cinco-etapas.md)). É a regra central do produto.
 4. **UI só com o design system.** Em `src/app` e `src/features`, texto, botão, campo e cor vêm de `@/design-system`. Sem hex, sem tamanho de fonte e sem número de espaçamento solto em tela. Faltou um componente ou token? Crie no design system e documente em `DESIGN.md`. O ESLint barra parte disso.
 5. **Sem dependência nova sem motivo.** Prefira módulos Expo. Biblioteca de UI, de estilo, de estado global ou de formulário exige ADR.
 6. **Permissões:** só localização em uso, câmera/fotos e microfone para ditado por voz ([ADR 0012](docs/adr/0012-ditado-por-voz.md)), pedidas no momento do uso, via `src/lib/permissions.ts`. Localização em segundo plano, contatos e rastreamento (ATT) estão fora do MVP ([ADR 0006](docs/adr/0006-permissoes.md)).
@@ -57,6 +57,8 @@ npm run check               # typecheck + lint + formatação. Rode antes de dar
 npm run format              # aplica o Prettier
 npm run doctor              # diagnostica dependências e config
 ```
+
+Se o typecheck recusar uma rota que existe em `src/app` (erro `TS2322` com o caminho da rota), os tipos gerados em `.expo/types/router.d.ts` estão desatualizados, geralmente por terem sido gerados em outra branch. Rode `npm start` uma vez para regenerá-los; o arquivo não vai para o git.
 
 ## Expo muda a cada SDK: não confie na memória
 
