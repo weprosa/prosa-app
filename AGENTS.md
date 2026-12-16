@@ -58,7 +58,7 @@ npm run format              # aplica o Prettier
 npm run doctor              # diagnostica dependências e config
 ```
 
-Se o typecheck recusar uma rota que existe em `src/app` (por exemplo, `/chat/[id]`), os tipos gerados em `.expo/types/router.d.ts` estão desatualizados, geralmente por terem sido gerados em outra branch. Rode `npm start` uma vez para regenerá-los; o arquivo não vai para o git.
+Se o typecheck recusar uma rota que existe em `src/app` (erro `TS2322` com o caminho da rota), os tipos gerados em `.expo/types/router.d.ts` estão desatualizados, geralmente por terem sido gerados em outra branch. Rode `npm start` uma vez para regenerá-los; o arquivo não vai para o git.
 
 ## Expo muda a cada SDK: não confie na memória
 

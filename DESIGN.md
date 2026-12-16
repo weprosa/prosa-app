@@ -57,6 +57,7 @@ Playfair Display (serifada) e Inter (sem serifa), carregadas em `src/app/_layout
 | `displayItalic`   | Playfair Italic   | 44 / 52         | Trecho de ênfase dentro do `display` |
 | `title`           | Playfair Regular  | 34 / 42         | Título de tela                       |
 | `wordmark`        | Playfair SemiBold | 30 / 36         | A marca "Prosa"                      |
+| `headline`        | Playfair Regular  | 28 / 36         | Título intermediário de seção        |
 | `heading`         | Playfair Regular  | 22 / 30         | Título de capítulo em listas         |
 | `quote`           | Playfair Italic   | 20 / 30         | Citação no ponto de conexão          |
 | `reading`         | Playfair Regular  | 18 / 28         | Texto pessoal de Sobre mim           |
@@ -206,7 +207,7 @@ Controle circular de ditado, independente da gravação. Props: `listening`, `bu
 
 `TextField`: rótulo visível acima do campo por padrão (placeholder é exemplo, não rótulo), altura mínima 52.
 
-- `variant?: 'default' | 'pill'` (padrão `default`) e `hideLabel?: boolean` (padrão `false`) são opcionais. No composer use `<TextField label="Mensagem" placeholder="Mensagem..." variant="pill" hideLabel multiline />`: fundo `colors.surface`, placeholder em `colors.textSecondary` (contraste acima de 4.5:1), raio `radii.pill`, sem borda mesmo em foco e suporte às props de várias linhas do TextInput. `label` continua obrigatório e é o `accessibilityLabel` quando o rótulo visual está oculto; erros continuam visíveis abaixo. O restante dos formulários preserva a aparência atual.
+- `variant?: 'default' | 'pill'` (padrão `default`) e `hideLabel?: boolean` (padrão `false`) são opcionais. No composer use `<TextField label="Mensagem" placeholder="Mensagem..." variant="pill" hideLabel multiline />`: fundo `colors.surface`, placeholder em `colors.textSecondary` (contraste acima de 4.5:1), raio `radii.pill`, sem borda mesmo em foco e suporte às props de várias linhas do TextInput. Com `multiline`, cresce automaticamente até `sizes.composerMaxLines` (5) linhas de `typography.body.lineHeight`, respeitando a escala de fonte até `MAX_FONT_SCALE`, mais os recuos verticais `spacing.sm`. Depois disso, o texto rola internamente. Usa `radii.card` quando o conteúdo passa de uma linha e volta a `radii.pill` ao reduzir para uma linha; nenhuma prop adicional é necessária. `label` continua obrigatório e é o `accessibilityLabel` quando o rótulo visual está oculto; erros continuam visíveis abaixo. O restante dos formulários preserva a aparência atual.
 
 - Estados: padrão (contorno cinza), foco (contorno escuro, com fade em `motion.fast`), erro (contorno e mensagem em `danger` logo abaixo; a mensagem entra por fade).
 - Mensagem de erro diz o problema e o que fazer: "Use pelo menos 8 caracteres."
@@ -272,7 +273,7 @@ Barra segmentada de fluxos em etapas (onboarding). Segmentos feitos em `primary`
 
 ### Toast
 
-Aviso passageiro no topo (`showToast({ tone, title, message })`, 4 s, toque fecha). `tone?: 'success' | 'error' | 'info'` (padrão `success`). Use `error` para erro que não é de campo e `info` para avisos neutros como recursos que chegam em breve. `info` usa `information-circle-outline`, texto e ícone em `colors.textSecondary` sobre `colors.surface` (aproximadamente 6:1, acima de 4.5:1). `<ToastHost />` fica na raiz.
+Aviso passageiro no topo (`showToast({ tone, title, message })`, 4 s, toque fecha). `tone?: 'success' | 'error' | 'info'` (padrão `success`). Use `error` para erro que não é de campo e `info` para avisos neutros como recursos que chegam em breve. `info` usa `information-circle-outline`, texto e ícone em `colors.textSecondary` sobre `colors.surface` (aproximadamente 6:1, acima de 4.5:1). `<ToastHost />` fica na raiz. No iOS, `showToast` anuncia título e mensagem com `AccessibilityInfo.announceForAccessibility`; no Android, o aviso usa apenas a live region para não duplicar o anúncio. Animações respeitam Reduzir movimento.
 
 TextField aceita `icon` (Ionicons) decorativo à esquerda. Com `secureTextEntry`, mostra sozinho o botão de olho para mostrar/ocultar a senha.
 
@@ -353,6 +354,25 @@ Fundo coral escuro `link` (contraste acima de 4.5:1), raio pílula e texto `badg
 ### ConnectionPoint
 
 `ConnectionPointProps`: `text: string` (sem aspas externas). Eyebrow “Ponto de conexão” em `link`, com `Badge dot` decorativo e `spacing.xs`, seguido de citação com aspas curvas em `quote`. O contêiner consumidor aplica padding, borda e `elevation.card` quando necessário.
+
+### ConnectionMark
+
+`ConnectionMarkProps`: `size?: 'sm' | 'lg'` (padrão `lg`). Dois círculos entrelaçados com a interseção preenchida: a marca de uma conexão entre duas pessoas.
+
+- Contornos em `text` com `borderWidths.emphasis`; interseção em `primary`. Círculos de `sizes.connectionMarkSm` (40pt, `sm`) ou `sizes.connectionMarkLg` (56pt, `lg`), com centros a 0,5 do diâmetro; largura total de 1,5 diâmetro. Feito só com `View`: a interseção é um círculo recortado pelo outro, sem dependência de SVG.
+- Sempre decorativo, escondido do leitor de tela: o título ao lado diz o que aconteceu. Não recebe toque.
+- `lg` no estado vazio de Conversas; `sm` no chat recém-liberado (“Deu prosa!”).
+
+### Início e confirmação de conexão
+
+- `ActionButton`: ação em pílula com `label`, `icon?` (Ionicons), `variant?: 'primary' | 'secondary'`, `loading?` e props de Pressable. Usa altura mínima `sizes.button`, recuos `spacing.sm`, ícone `sizes.fieldIcon` e texto `button`/`buttonSecondary` que pode quebrar linha. Preserva rótulos completos em ações lado a lado e com fonte ampliada. Estados desativado, carregando e pressionado usam os mesmos papéis do Button; informa `disabled` e `busy` e impede novos toques. Pressão usa `motion.pressScale.control`, sem escala com Reduzir movimento. O Button existente continua compatível.
+- `ChevronLink`: `label` e props de Pressable, sem `children`/`style`. Texto `link` com chevron à direita, altura mínima `sizes.touchTarget`, recuo `spacing.xs`, fundo `backgroundPressed` ao pressionar e texto `textDisabled` quando desativado. Usado em “Ver perfil completo”.
+- `InterestStamp({ intent: 'interest' | 'pass' })`: selo decorativo com coração/fechar, texto “Quero conhecer”/“Passar”, contorno `borderWidths.emphasis` e texto/ícone `link` sobre `background`. Pílula com recuos `spacing.md/sm`; o contêiner do gesto controla só a opacidade.
+- `ConnectionPortraits({ nickname, ownNickname? })`: dois círculos entrelaçados de `sizes.avatarLg`, centros separados por 0,68 do diâmetro, com lente coral e contorno `text`, com a mesma construção por recorte de ConnectionMark. Sem fotos: inicial de `ownNickname` (V quando ausente) em `display` e inicial da outra pessoa em `displayItalic`, fundos `primarySoft`/`surface`; rótulos “Você” e apelido em `label` abaixo. Os círculos são decorativos e os nomes ficam acessíveis.
+- Início mantém a área neutra de Photo enquanto a API não entrega fotos. Card com nome, idade, cidade e link; sem ponto de conexão. Botões Passar e Quero conhecer dividem a linha em proporção 1:2, com rótulos que quebram quando necessário.
+- Arraste horizontal: distância de 28% da largura de referência (limitada a `sizes.contentMaxWidth`) confirma a intenção; a velocidade de pelo menos 800pt/s só confirma com deslocamento de pelo menos `spacing.xxl` (48pt) e sinal igual ao de `translationX`. A direção sempre vem do deslocamento; uma velocidade oposta nunca inverte a ação. Fora desses critérios, volta com mola; direita envia interesse e esquerda passa. Abaixo do limiar ou em falha de envio, volta com mola (rigidez 220, amortecimento 20). Saída confirmada usa `motion.fast`/`standard`, somente `transform` e `opacity`; com Reduzir movimento não há saída animada nem rotação. Botões e ações do leitor de tela oferecem as mesmas operações. Selo “Passar” ancorado à direita do card; “Quero conhecer”, à esquerda.
+- O próximo card aparece atrás do atual, recuado `spacing.md` e com escala `motion.enterScale`, sem interação e oculto do leitor de tela (`accessibilityElementsHidden` e `importantForAccessibility="no-hide-descendants"`). O card atual responde à pressão com `motion.pressScale.card`; com Reduzir movimento, usa `motion.pressOpacity`. Ao trocar de card, anuncia “Próxima sugestão: {apelido}, {idade} anos.” (sem idade, só o apelido); no iOS o anúncio entra na fila para preservar o aviso de interesse.
+- “Deu prosa!” usa `display`, composição de iniciais e subtítulo `body`, separados por `spacing.xxl`; ações ficam no rodapé, com rolagem para telas baixas e fonte ampliada. Sem cartão de ponto de conexão e sem foto inventada.
 
 ### Tag
 

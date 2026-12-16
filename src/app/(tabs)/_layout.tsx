@@ -3,13 +3,8 @@ import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { borderWidths, colors, typography } from '@/design-system';
-import { useConversations } from '@/lib/social';
 
 export default function TabsLayout() {
-  const { data: conversations = [] } = useConversations();
-  const unreadConversations = conversations.filter(
-    (conversation) => conversation.unreadCount > 0,
-  ).length;
   return (
     <Tabs
       screenOptions={{
@@ -18,7 +13,6 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: styles.bar,
         tabBarLabelStyle: typography.caption,
-        tabBarBadgeStyle: styles.badge,
       }}
     >
       <Tabs.Screen
@@ -38,10 +32,6 @@ export default function TabsLayout() {
         name="conversations"
         options={{
           title: 'Conversas',
-          tabBarBadge: unreadConversations || undefined,
-          tabBarAccessibilityLabel: unreadConversations
-            ? `Conversas, ${unreadConversations} não lidas`
-            : undefined,
           tabBarIcon: ({ focused, size, color }) => (
             <Ionicons
               name={focused ? 'chatbubble' : 'chatbubble-outline'}
@@ -74,5 +64,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.divider,
     borderTopWidth: borderWidths.default,
   },
-  badge: { ...typography.badge, backgroundColor: colors.link, color: colors.textOnPrimary },
 });

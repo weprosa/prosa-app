@@ -1,32 +1,31 @@
 export type {
+  ApiChatMessage,
   Basic,
   BasicType,
   Conversation,
   Message,
+  MessagesPage,
   MyPhoto,
   Person,
-  PersonProfile,
-  StartConversationInput,
-} from './types';
-export { basicsFromPreferences, type BasicPreferences } from './basics';
+  SendMessageInput,
+} from '@/lib/social/types';
+export { basicsFromPreferences, type BasicPreferences } from '@/lib/social/basics';
 export {
-  SOCIAL_DEMO,
-  SocialUnavailableError,
   listConversations,
-  markConversationRead,
-  fetchMessages,
+  fetchMessagesPage,
+  fetchMessagesAfter,
   sendMessage,
-  fetchPersonProfile,
-  startConversation,
-} from './social-service';
+  toMessage,
+} from '@/lib/social/social-service';
 export {
   type SendMessageContext,
+  type SendMessageResult,
   socialQueryKeys,
   resetSocialStore,
   useConversations,
-  useMarkConversationRead,
+  useChat,
   useMessages,
   useSendMessage,
-  usePersonProfile,
-  useStartConversation,
-} from './queries';
+  applyIncomingMessage,
+  invalidateConversations,
+} from '@/lib/social/queries';

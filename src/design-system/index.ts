@@ -1,4 +1,8 @@
 export { Button, type ButtonProps } from './components/button';
+export { ActionButton, type ActionButtonProps } from './components/action-button';
+export { InterestStamp } from './components/interest-stamp';
+export { ConnectionPortraits } from './components/connection-portraits';
+export { ChevronLink } from './components/chevron-link';
 export { ChoiceCard, type ChoiceCardProps } from './components/choice-card';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './components/chip';
 export { DateField, type DateFieldProps } from './components/date-field';
@@ -28,6 +32,7 @@ export { Avatar, type AvatarProps } from './components/avatar';
 export { Photo, type PhotoProps } from './components/photo';
 export { PhotoSlot, type PhotoSlotProps } from './components/photo-slot';
 export { Badge, type BadgeProps } from './components/badge';
+export { ConnectionMark, type ConnectionMarkProps } from './components/connection-mark';
 export { ConnectionPoint, type ConnectionPointProps } from './components/connection-point';
 export { Tag, type TagProps } from './components/tag';
 export { TagList, type TagListProps, type TagListItem } from './components/tag-list';

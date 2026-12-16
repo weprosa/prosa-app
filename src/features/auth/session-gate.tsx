@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api/client';
 import { resetTo } from '@/lib/navigation';
 import { clearSession, getSession, isExpired } from '@/lib/session';
+import { resetUserData } from '@/lib/session-reset';
 
 import type { User } from './auth-service';
 import { WelcomeScreen } from './welcome-screen';
@@ -29,7 +30,7 @@ export function SessionGate() {
         }
 
         if (isExpired(session)) {
-          await clearSession();
+          if (await clearSession(session.sessionId)) resetUserData();
           if (active) setStatus('welcome');
           return;
         }

@@ -1,13 +1,18 @@
+export type { MatchStatus, MatchDirection, MatchRequest } from '@/lib/matches/types';
+export { findRequestFor, hasSentInterest } from '@/lib/matches/helpers';
 export {
-  fetchPendingMatchRequests,
-  sendMatchRequest,
-  type MatchRequest,
-  type MatchStatus,
-} from './match-requests-service';
+  InterestUnavailableError,
+  ProfileUnavailableError,
+  sendInterest,
+  respondToRequest,
+  listPendingRequests,
+  listMatches,
+} from '@/lib/matches/matches-service';
 export {
-  isUnavailableForInterest,
   matchQueryKeys,
-  sentInterestIds,
-  usePendingMatchRequests,
+  usePendingRequests,
+  useMatches,
   useSendInterest,
-} from './queries';
+  usePassPerson,
+  resetMatchStore,
+} from '@/lib/matches/queries';

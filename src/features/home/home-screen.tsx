@@ -1,97 +1,41 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import {
+  ActionButton,
   Button,
   colors,
-  elevation,
-  LocationLabel,
-  motion,
   Notice,
-  Photo,
-  radii,
   Screen,
-  showToast,
-  sizes,
   spacing,
   Text,
   Wordmark,
 } from '@/design-system';
-import {
-  isUnavailableForInterest,
-  sentInterestIds,
-  usePendingMatchRequests,
-  useSendInterest,
-} from '@/lib/matches';
 
-import { useSuggestions } from './use-suggestions';
-
-const cardEntrance = FadeIn.duration(motion.fast).reduceMotion(ReduceMotion.System);
+import { SuggestionCard } from './suggestion-card';
+import { useHomeDeck } from './use-home-deck';
 
 export function HomeScreen() {
-  const suggestions = useSuggestions();
-  const pendingRequests = usePendingMatchRequests();
-  const sendInterest = useSendInterest();
-  const [skippedIds, setSkippedIds] = useState(() => new Set<number>());
-  const items = suggestions.data ?? [];
-  // A API só tira a pessoa das sugestões depois do match ou da recusa: quem já recebeu
-  // seu interesse e ainda não respondeu é pulado aqui.
-  const sentIds = sentInterestIds(pendingRequests.data);
-  const current = items.find(
-    (item) => !skippedIds.has(item.profile_id) && !sentIds.has(item.profile_id),
-  );
-  const position = current ? items.indexOf(current) + 1 : items.length;
-  const loading = suggestions.isPending || (pendingRequests.isPending && !pendingRequests.isError);
+  const deck = useHomeDeck();
+  const { current } = deck;
+  const previousId = useRef(current?.profile_id);
+  const currentId = current?.profile_id;
+  const nickname = current?.nickname;
+  const age = current?.age;
 
-  function skip(profileId: number) {
-    setSkippedIds((ids) => new Set(ids).add(profileId));
-  }
-
-  function handlePass() {
-    if (!current || sendInterest.isPending) return;
-    // PROPOSTA: sem rota no back-end; quem você passou fica só nesta tela, em memória.
-    skip(current.profile_id);
-  }
-
-  function handleInterest() {
-    if (!current || sendInterest.isPending) return;
-    const { profile_id: profileId, nickname } = current;
-
-    sendInterest.mutate(profileId, {
-      onSuccess: (request) => {
-        skip(profileId);
-        if (request.status === 'accepted') {
-          showToast({
-            title: `Você e ${nickname} deram match!`,
-            message: 'Vocês dois querem se conhecer.',
-          });
-          return;
-        }
-        showToast({
-          title: 'Interesse enviado',
-          message: `Se ${nickname} também quiser te conhecer, vocês dão match.`,
-        });
-      },
-      onError: (error) => {
-        if (isUnavailableForInterest(error)) {
-          skip(profileId);
-          showToast({
-            tone: 'info',
-            title: `${nickname} não está mais disponível`,
-            message: 'Seguimos para a próxima sugestão.',
-          });
-          return;
-        }
-        showToast({
-          tone: 'error',
-          title: 'Não deu para enviar seu interesse',
-          message: 'Confira sua conexão e toque em Quero conhecer de novo.',
-        });
-      },
-    });
-  }
+  useEffect(() => {
+    if (!currentId) return;
+    const previous = previousId.current;
+    previousId.current = currentId;
+    if (!previous || previous === currentId) return;
+    const announcement = `Próxima sugestão: ${nickname}${age == null ? '' : `, ${age} anos`}.`;
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibilityWithOptions(announcement, { queue: true });
+    } else {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+  }, [currentId, nickname, age]);
 
   return (
     <Screen bottomInset={false}>
@@ -100,27 +44,27 @@ export function HomeScreen() {
           <Wordmark />
           {current ? (
             <Text variant="bodySmall" color="textSecondary" accessibilityLiveRegion="polite">
-              {position} de {items.length} hoje
+              {deck.position} de {deck.total} hoje
             </Text>
           ) : null}
         </View>
 
-        {loading ? (
+        {deck.loading ? (
           <View style={styles.centered}>
             <ActivityIndicator color={colors.primary} accessibilityLabel="Buscando sugestões" />
           </View>
-        ) : suggestions.isError && !suggestions.data ? (
+        ) : deck.failed ? (
           <View style={styles.centered}>
             <Notice message="Não foi possível buscar suas sugestões. Tente de novo em instantes." />
             <View style={styles.stateAction}>
               <Button
                 label="Tentar de novo"
-                loading={suggestions.isFetching}
-                onPress={() => void suggestions.refetch()}
+                loading={deck.refreshing}
+                onPress={() => void deck.refresh()}
               />
             </View>
           </View>
-        ) : items.length === 0 ? (
+        ) : !deck.exhausted && !current ? (
           <View style={styles.centered}>
             <Text variant="heading" align="center" accessibilityRole="header">
               Sua próxima prosa vem aí
@@ -133,8 +77,8 @@ export function HomeScreen() {
             <View style={styles.stateAction}>
               <Button
                 label="Atualizar"
-                loading={suggestions.isFetching}
-                onPress={() => void suggestions.refetch()}
+                loading={deck.refreshing}
+                onPress={() => void deck.refresh()}
               />
             </View>
           </View>
@@ -151,8 +95,8 @@ export function HomeScreen() {
               <Button
                 label="Atualizar"
                 variant="secondary"
-                loading={suggestions.isFetching}
-                onPress={() => void suggestions.refetch()}
+                loading={deck.refreshing}
+                onPress={() => void deck.refresh()}
               />
               <Button label="Ver Conversas" onPress={() => router.push('/conversations')} />
             </View>
@@ -160,66 +104,43 @@ export function HomeScreen() {
         ) : (
           <>
             <View style={styles.cardArea}>
-              <Animated.View
-                key={current.profile_id}
-                entering={Platform.OS === 'web' ? undefined : cardEntrance}
-                style={styles.cardWrap}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Ver perfil de ${current.nickname}, ${current.age} anos`}
-                  accessibilityHint="Abre as informações dessa pessoa"
-                  disabled={sendInterest.isPending}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/person/[id]',
-                      params: {
-                        id: current.profile_id,
-                        nickname: current.nickname,
-                        age: current.age,
-                        city: current.city ?? '',
-                      },
-                    })
-                  }
-                  style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-                >
-                  <Photo
-                    name={current.nickname}
-                    blurred
-                    aspectRatio={sizes.cardPhotoRatio}
-                    style={styles.photo}
-                  />
-                  <View style={styles.cardDetails}>
-                    <Text variant="title">
-                      {current.nickname}, {current.age}
-                    </Text>
-                    <View style={styles.location}>
-                      <LocationLabel
-                        city={
-                          current.city?.trim() ||
-                          `a ${current.distance_km.toLocaleString('pt-BR')} km`
-                        }
-                      />
-                    </View>
+              <View style={styles.cardStack}>
+                {deck.upcoming ? (
+                  <View
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={StyleSheet.absoluteFill}
+                  >
+                    <SuggestionCard person={deck.upcoming} busy preview onAction={deck.act} />
                   </View>
-                </Pressable>
-              </Animated.View>
+                ) : null}
+                <SuggestionCard
+                  key={current.profile_id}
+                  person={current}
+                  busy={deck.busy}
+                  onAction={deck.act}
+                />
+              </View>
             </View>
             <View style={styles.actions}>
               <View style={styles.passAction}>
-                <Button
+                <ActionButton
                   label="Passar"
+                  icon="close"
                   variant="secondary"
-                  disabled={sendInterest.isPending}
-                  onPress={handlePass}
+                  disabled={deck.busy}
+                  loading={deck.activeAction === 'pass'}
+                  onPress={() => void deck.act('pass')}
                 />
               </View>
               <View style={styles.interestAction}>
-                <Button
+                <ActionButton
                   label="Quero conhecer"
-                  icon="heart-outline"
-                  loading={sendInterest.isPending}
-                  onPress={handleInterest}
+                  icon="heart"
+                  disabled={deck.busy}
+                  loading={deck.activeAction === 'interest'}
+                  onPress={() => void deck.act('interest')}
                 />
               </View>
             </View>
@@ -239,36 +160,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md },
   stateAction: { width: '100%', paddingTop: spacing.sm, gap: spacing.sm },
-  cardArea: {
-    flex: 1,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  cardWrap: { flexShrink: 1 },
-  card: {
-    flexShrink: 1,
-    minHeight: sizes.touchTarget,
-    backgroundColor: colors.background,
-    borderRadius: radii.card,
-    padding: spacing.sm,
-    ...elevation.card,
-  },
-  cardPressed: { backgroundColor: colors.backgroundPressed },
-  photo: { flexShrink: 1, minHeight: sizes.touchTarget },
-  cardDetails: {
-    padding: spacing.sm,
-    paddingTop: spacing.md,
-    gap: spacing.xs,
-  },
-  location: { alignItems: 'flex-start' },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  passAction: { flex: 2 },
-  interestAction: { flex: 3 },
+  cardArea: { flex: 1, paddingTop: spacing.lg, paddingBottom: spacing.lg },
+  cardStack: { flex: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  passAction: { flex: 1 },
+  interestAction: { flex: 2 },
 });
