@@ -368,13 +368,13 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       {
         onSuccess: (saved) => {
           // Sem GPS, o servidor tenta achar o endereço no mapa; quando não acha, devolve o par
-          // nulo e a pessoa fica fora das sugestões até informar uma localização.
+          // nulo. A tela "Tudo pronto" pede a localização de novo e a envia (ADR 0014).
           if (saved.latitude === null || saved.longitude === null) {
             showToast({
               tone: 'info',
               title: 'Não conseguimos localizar seu endereço.',
               message:
-                'As sugestões dependem da sua localização. Você pode usar a localização atual ao editar seu perfil.',
+                'As sugestões dependem da sua localização. No fim do cadastro, vamos pedir para usar a localização do aparelho.',
             });
           }
           completeStep();

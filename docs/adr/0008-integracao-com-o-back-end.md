@@ -82,7 +82,7 @@ Pendências do cadastro:
 
 Ausência conferida em `routes/api.php`:
 
-- Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
+- Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md). Enquanto não existir, a sincronização reenvia o perfil salvo com as coordenadas novas em `PUT /v1/me/onboarding/profile`.
 - Perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão), fotos de terceiros, desfazer match, bloquear, denunciar, não lidas e status online: sem rota. O app omite essas partes. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
 
 ### Capacidade implementada hoje: sugestões

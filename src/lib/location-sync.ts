@@ -7,14 +7,15 @@ import { readRoundedCoordinates } from '@/lib/location';
 import { ensureLocationPermission, type PermissionResult } from '@/lib/permissions';
 import { getSession, isExpired } from '@/lib/session';
 
-/** Contrato proposto (docs/adr/0014): desligado até o back-end publicar `PUT /v1/me/location`. */
+/**
+ * Contrato proposto (docs/adr/0014): desligado até o back-end publicar `PUT /v1/me/location`.
+ * Enquanto isso, a posição vai pela rota confirmada `PUT /v1/me/onboarding/profile`.
+ */
 export const LOCATION_API_ENABLED = false;
 
 export type LocationSyncStatus =
   /** Posição lida e enviada ao servidor. */
   | 'sent'
-  /** Contrato de envio ainda desligado: nenhuma posição foi enviada. */
-  | 'not-sent'
   /** Mesma posição (2 casas) enviada há pouco: nada a fazer. */
   | 'unchanged'
   /** Sem sessão válida: nada a enviar. */
@@ -43,7 +44,24 @@ export type LocationSyncOptions = {
   signal?: AbortSignal;
 };
 
-type OnboardingStatusResponse = { user: { onboarding_completed?: boolean } };
+/** Campos de `GET /v1/me/onboarding` usados aqui (ADR 0008). */
+type OnboardingProfile = {
+  onboarding_completed?: boolean;
+  nickname: string | null;
+  birth_date: string | null;
+  gender_identity: string | null;
+  postal_code: string | null;
+  street: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+type OnboardingProfileResponse = { user: OnboardingProfile };
+
+type Coordinates = { latitude: number; longitude: number };
 
 const SYNC_INTERVAL_MS = 10 * 60 * 1000;
 const PERMISSION_TIMEOUT_MS = 15_000;
@@ -105,14 +123,16 @@ async function performSync(
     }
     if (signal?.aborted) return { status: 'failed' };
 
-    // A posição só interessa depois do onboarding (o servidor marca ao salvar o estilo de
-    // vida). Antes disso, nem pedimos permissão nem lemos o GPS.
+    // A posição só interessa depois do onboarding. Antes disso, nem pedimos permissão
+    // nem lemos o GPS.
+    let profile: OnboardingProfile | null = null;
     if (!onboardingCompleted) {
       try {
-        const { user } = await api<OnboardingStatusResponse>('/v1/me/onboarding', { signal });
+        const { user } = await api<OnboardingProfileResponse>('/v1/me/onboarding', { signal });
         if (currentGeneration !== generation) return { status: 'no-session' };
         if (user.onboarding_completed !== true) return { status: 'onboarding-incomplete' };
         onboardingCompleted = true;
+        profile = user;
       } catch {
         return { status: 'failed' };
       }
@@ -122,7 +142,6 @@ async function performSync(
     if (currentGeneration !== generation) return { status: 'no-session' };
     if (permission !== 'granted') return { status: permission };
     if (signal?.aborted) return { status: 'failed' };
-    if (!LOCATION_API_ENABLED) return { status: 'not-sent' };
 
     const coordinates = await readRoundedCoordinates();
     if (currentGeneration !== generation) return { status: 'no-session' };
@@ -139,22 +158,64 @@ async function performSync(
     }
 
     try {
-      await api<unknown>('/v1/me/location', {
-        method: 'PUT',
-        body: coordinates,
-        signal,
-      });
+      const changed = await sendCoordinates(coordinates, profile, signal);
       if (currentGeneration !== generation) return { status: 'no-session' };
       if (signal?.aborted) return { status: 'failed' };
 
       lastSent = { ...coordinates, sentAt: Date.now() };
-      return { status: 'sent', ...coordinates };
+      return changed ? { status: 'sent', ...coordinates } : { status: 'unchanged' };
     } catch {
       return { status: 'failed' };
     }
   } catch {
     return { status: signal?.aborted ? 'failed' : 'unavailable' };
   }
+}
+
+/**
+ * Grava a posição no servidor. Devolve false quando o servidor já tinha a mesma posição.
+ *
+ * Provisório (ADR 0014): sem `PUT /v1/me/location`, reenviamos o perfil salvo com as
+ * coordenadas novas. A rota exige apelido, nascimento e gênero, e o PUT sem endereço o
+ * apagaria, por isso todos os campos vêm de uma leitura recente de `GET /v1/me/onboarding`.
+ */
+async function sendCoordinates(
+  coordinates: Coordinates,
+  savedProfile: OnboardingProfile | null,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  if (LOCATION_API_ENABLED) {
+    await api<unknown>('/v1/me/location', { method: 'PUT', body: coordinates, signal });
+    return true;
+  }
+
+  const profile =
+    savedProfile ?? (await api<OnboardingProfileResponse>('/v1/me/onboarding', { signal })).user;
+  if (profile.latitude === coordinates.latitude && profile.longitude === coordinates.longitude) {
+    return false;
+  }
+  if (!profile.nickname || !profile.birth_date || !profile.gender_identity) {
+    throw new Error('Perfil incompleto: não dá para reenviar as coordenadas.');
+  }
+  if (signal?.aborted) throw new Error('Envio cancelado.');
+
+  await api<unknown>('/v1/me/onboarding/profile', {
+    method: 'PUT',
+    body: {
+      nickname: profile.nickname,
+      birth_date: profile.birth_date,
+      gender_identity: profile.gender_identity,
+      postal_code: profile.postal_code,
+      street: profile.street,
+      neighborhood: profile.neighborhood,
+      city: profile.city,
+      state: profile.state,
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude,
+    },
+    signal,
+  });
+  return true;
 }
 
 /**

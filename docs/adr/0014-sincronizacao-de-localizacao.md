@@ -1,13 +1,15 @@
 # 0014. Sincronização de localização
 
 - Status: Proposto
-- Data: 2026-11-24
+- Data: 2026-11-24 (revisado em 2026-12-18: envio provisório pela rota de perfil)
 
 ## Contexto
 
 O match depende de encontrar pessoas próximas. O back-end calcula a distância com a posição da pessoa e as preferências de busca.
 
-Hoje, o único envio de coordenadas previsto no contrato confirmado é o par opcional `latitude`/`longitude` em `PUT /v1/me/onboarding/profile`. Essa rota exige todos os campos do perfil, por isso não serve para atualizar só a posição. Não existe rota de posição nem de listagem de pessoas próximas. O contrato abaixo é uma proposta, a confirmar com os responsáveis pelo back-end, conforme o [ADR 0008](0008-integracao-com-o-back-end.md).
+Hoje, o único envio de coordenadas previsto no contrato confirmado é o par opcional `latitude`/`longitude` em `PUT /v1/me/onboarding/profile`. Essa rota exige apelido, nascimento e gênero, e um PUT sem endereço o apaga, por isso não é o lugar certo para atualizar só a posição. Não existe rota de posição (`PUT /v1/me/location` responde 404 em produção, conferido em 2026-12-18).
+
+Com o envio desligado, a tela "Tudo pronto" pedia a permissão, não mandava nada e sempre mostrava "Não conseguimos salvar sua localização". Quem não liberou o GPS na etapa de perfil dependia só da geocodificação do servidor, que falha para parte dos CEPs e para cidades como Rio de Janeiro e Porto Alegre, e ficava com coordenadas nulas, fora das sugestões. O contrato abaixo é uma proposta, a confirmar com os responsáveis pelo back-end, conforme o [ADR 0008](0008-integracao-com-o-back-end.md).
 
 ## Decisão
 
@@ -29,7 +31,15 @@ Hoje, o único envio de coordenadas previsto no contrato confirmado é o par opc
 - `src/lib/location-sync.ts` concentra `syncLocation` e `LOCATION_API_ENABLED`. O contrato de `syncLocation` recebe `LocationSyncOptions` e devolve `LocationSyncResult`, sem lançar erro.
 - `src/features/onboarding/story/story-done-screen.tsx` é o ponto previsto para chamar `syncLocation({ prompt: true })`, depois da explicação na tela "Tudo pronto".
 - `src/lib/use-location-sync.ts` é o hook previsto no layout raiz para a abertura do app e a volta do segundo plano, usando `syncLocation({ prompt: false })`.
-- `LOCATION_API_ENABLED` permanece em `false` até o back-end publicar a rota e o contrato ser confirmado. Com `false`, nenhuma coordenada é enviada: a sincronização ainda consulta `GET /v1/me/onboarding` para saber se o onboarding foi concluído, mas não chama `PUT /v1/me/location`.
+- `LOCATION_API_ENABLED` permanece em `false` até o back-end publicar a rota e o contrato ser confirmado. Com `false`, a sincronização usa o envio provisório abaixo e não chama `PUT /v1/me/location`.
+
+**Envio provisório pela rota de perfil (enquanto `LOCATION_API_ENABLED` for `false`)**
+
+- `sendCoordinates`, em `src/lib/location-sync.ts`, lê o perfil salvo em `GET /v1/me/onboarding`. Se as coordenadas salvas já forem as lidas agora, não envia nada (resultado `unchanged`).
+- Senão, reenvia `PUT /v1/me/onboarding/profile` com os campos de perfil e endereço exatamente como vieram do servidor e o par novo de coordenadas. Mandar o endereço de volta evita que o PUT o apague; mandar o par evita a geocodificação.
+- Sem apelido, nascimento ou gênero salvos, não envia (resultado `failed`): a rota recusaria.
+- A deduplicação de 10 minutos continua valendo, então a leitura extra do perfil acontece no máximo uma vez por janela.
+- Quando o back-end publicar `PUT /v1/me/location`, basta mudar a chave para `true`: o envio provisório deixa de ser usado.
 - O estado da sincronização (último envio, onboarding concluído e operação em andamento) pertence à sessão. Ele é zerado ao entrar em uma conta, antes de gravar o novo token, e quando a sessão expira, para que uma conta nunca herde o estado da anterior.
 
 **Contrato proposto (não publicado pelo back-end)**
@@ -52,7 +62,7 @@ O back-end usa a última posição salva e `maximum_distance_km` das preferênci
 
 ## Consequências
 
-- Para ativar o envio, o back-end precisa publicar a rota e confirmar o contrato; depois, o app muda `LOCATION_API_ENABLED` para `true`.
-- Enquanto a chave estiver em `false`, nenhuma coordenada é enviada pela sincronização. Continua apenas o envio que a etapa de perfil já faz pelo contrato confirmado.
+- Para trocar para a rota própria, o back-end precisa publicar a rota e confirmar o contrato; depois, o app muda `LOCATION_API_ENABLED` para `true`.
+- Enquanto a chave estiver em `false`, a sincronização reescreve o perfil com os mesmos valores lidos do servidor. Se o perfil mudar entre a leitura e o envio (não há tela de edição de perfil hoje), a escrita mais recente vence.
 - `PUT /v1/me/onboarding/profile` sem coordenadas agora apaga a posição salva, inclusive a enviada por esta sincronização. Por isso a etapa de perfil sempre manda o par de coordenadas (ver ADR 0008). Negar ou revogar a permissão continua sem apagar a posição salva no servidor.
 - Localização em segundo plano segue fora do MVP. A sincronização ocorre com o app em uso, inclusive ao voltar do segundo plano.

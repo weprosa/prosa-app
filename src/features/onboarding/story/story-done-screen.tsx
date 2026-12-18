@@ -67,7 +67,6 @@ export function StoryDoneScreen() {
           break;
         case 'unavailable':
         case 'failed':
-        case 'not-sent':
           completeOnboarding(LOCATION_RETRY_MESSAGE);
           break;
       }
