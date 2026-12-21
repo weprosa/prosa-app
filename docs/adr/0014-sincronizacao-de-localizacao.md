@@ -1,15 +1,16 @@
 # 0014. Sincronização de localização
 
-- Status: Proposto
-- Data: 2026-11-24 (revisado em 2026-12-18: envio provisório pela rota de perfil)
+- Status: Aceito
+- Data: 2026-11-24
+- Revisão: 2026-12-21 (rota própria publicada e geocodificador corrigido)
 
 ## Contexto
 
 O match depende de encontrar pessoas próximas. O back-end calcula a distância com a posição da pessoa e as preferências de busca.
 
-Hoje, o único envio de coordenadas previsto no contrato confirmado é o par opcional `latitude`/`longitude` em `PUT /v1/me/onboarding/profile`. Essa rota exige apelido, nascimento e gênero, e um PUT sem endereço o apaga, por isso não é o lugar certo para atualizar só a posição. Não existe rota de posição (`PUT /v1/me/location` responde 404 em produção, conferido em 2026-12-18).
+O back-end publicou `PUT /v1/me/location` para atualizar só a posição, sem alterar perfil ou endereço nem chamar o geocodificador. Em produção, a rota sem token responde 401 (conferido em 2026-12-21; antes respondia 404). O contrato está confirmado no `prosa-api`, `main`, commit `881afdc`: `docs/onboarding.md` ("Atualização de localização"), `docs/matching.md` ("Localização"), `UpdateLocationRequest.php` e `routes/api.php`.
 
-Com o envio desligado, a tela "Tudo pronto" pedia a permissão, não mandava nada e sempre mostrava "Não conseguimos salvar sua localização". Quem não liberou o GPS na etapa de perfil dependia só da geocodificação do servidor, que falha para parte dos CEPs e para cidades como Rio de Janeiro e Porto Alegre, e ficava com coordenadas nulas, fora das sugestões. O contrato abaixo é uma proposta, a confirmar com os responsáveis pelo back-end, conforme o [ADR 0008](0008-integracao-com-o-back-end.md).
+O geocodificador busca por CEP e depois cidade + UF. Agora usa o primeiro resultado, em vez de exigir resultado único, o que falhava para Rio de Janeiro e Porto Alegre. Identifica-se com User-Agent, registra falhas e usa cache. Se a busca falhar, `UpdateProfileAction.php` preserva as coordenadas já salvas. A rota de perfil continua aceitando o par opcional de coordenadas, mas a sincronização usa a rota própria, conforme o [ADR 0008](0008-integracao-com-o-back-end.md).
 
 ## Decisão
 
@@ -18,31 +19,22 @@ Com o envio desligado, a tela "Tudo pronto" pedia a permissão, não mandava nad
 - No fim do onboarding, a tela "Tudo pronto" explica por que a localização é necessária. Só depois o app pede permissão de localização em uso, via `src/lib/permissions.ts`, lê a posição e a envia se a permissão for concedida.
 - A cada abertura do app e volta do segundo plano, o app lê e envia a posição somente se a permissão já estiver concedida. Essas chamadas nunca mostram o diálogo de permissão do sistema, respeitando o [ADR 0006](0006-permissoes.md).
 - Só depois do onboarding: antes de pedir permissão ou ler o GPS, o app confere `onboarding_completed` em `GET /v1/me/onboarding` (confirmado pelo back-end) e não envia nada enquanto for `false` (resultado `onboarding-incomplete`). O `true` fica em memória até a sessão mudar.
-- Com permissão negada ou bloqueada, o app continua utilizável. A proposta é que o back-end use a cidade do perfil ou a última posição conhecida. Em caso de bloqueio, a tela explica e oferece abrir os Ajustes, como prevê o ADR 0006.
+- Com permissão negada ou bloqueada, o app continua utilizável. O back-end pode geocodificar a cidade ao salvar o perfil e preserva a última posição salva se a busca falhar. Em caso de bloqueio, a tela explica e oferece abrir os Ajustes, como prevê o ADR 0006. Na volta dos Ajustes, a tela confere a permissão de novo, sem pedir: se não estiver mais bloqueada, o aviso some.
 
 **Precisão e deduplicação**
 
 - O app arredonda latitude e longitude para duas casas decimais antes do envio, com precisão de cerca de 1 km. Isso segue o princípio de precisão mínima do ADR 0006 e o arredondamento já confirmado no ADR 0008.
-- A mesma posição, comparada depois do arredondamento, não é reenviada em menos de 10 minutos. Chamadas simultâneas compartilham uma única operação de sincronização, exceto um pedido com permissão (`prompt: true`) que chega durante um envio silencioso: ele espera o silencioso terminar e roda o seu, para o diálogo aparecer.
+- A mesma posição, comparada depois do arredondamento, não é reenviada em menos de 10 minutos. Chamadas simultâneas compartilham uma única operação de sincronização, exceto um pedido com permissão (`prompt: true`) que chega durante um envio silencioso: ele espera o silencioso terminar. Se o silencioso já tinha permissão (`sent`, `unchanged` ou `unavailable`), o pedido aproveita o resultado, para a pessoa não esperar o GPS duas vezes; senão roda o seu, para o diálogo aparecer.
 - A volta ao app só conta depois de o app ir para o segundo plano. No iOS, o diálogo de permissão e a Central de Controle deixam o app `inactive` por um instante, e isso não dispara envio.
 
-**Código e chave de ativação**
+**Código**
 
-- `src/lib/location-sync.ts` concentra `syncLocation` e `LOCATION_API_ENABLED`. O contrato de `syncLocation` recebe `LocationSyncOptions` e devolve `LocationSyncResult`, sem lançar erro.
-- `src/features/onboarding/story/story-done-screen.tsx` é o ponto previsto para chamar `syncLocation({ prompt: true })`, depois da explicação na tela "Tudo pronto".
-- `src/lib/use-location-sync.ts` é o hook previsto no layout raiz para a abertura do app e a volta do segundo plano, usando `syncLocation({ prompt: false })`.
-- `LOCATION_API_ENABLED` permanece em `false` até o back-end publicar a rota e o contrato ser confirmado. Com `false`, a sincronização usa o envio provisório abaixo e não chama `PUT /v1/me/location`.
-
-**Envio provisório pela rota de perfil (enquanto `LOCATION_API_ENABLED` for `false`)**
-
-- `sendCoordinates`, em `src/lib/location-sync.ts`, lê o perfil salvo em `GET /v1/me/onboarding`. Se as coordenadas salvas já forem as lidas agora, não envia nada (resultado `unchanged`).
-- Senão, reenvia `PUT /v1/me/onboarding/profile` com os campos de perfil e endereço exatamente como vieram do servidor e o par novo de coordenadas. Mandar o endereço de volta evita que o PUT o apague; mandar o par evita a geocodificação.
-- Sem apelido, nascimento ou gênero salvos, não envia (resultado `failed`): a rota recusaria.
-- A deduplicação de 10 minutos continua valendo, então a leitura extra do perfil acontece no máximo uma vez por janela.
-- Quando o back-end publicar `PUT /v1/me/location`, basta mudar a chave para `true`: o envio provisório deixa de ser usado.
+- `src/lib/location-sync.ts` concentra `syncLocation`. O contrato recebe `LocationSyncOptions` e devolve `LocationSyncResult`, sem lançar erro. `sendCoordinates` chama diretamente `PUT /v1/me/location`; a chave `LOCATION_API_ENABLED` foi removida, assim como o reenvio do perfil para sincronizar a posição.
+- `src/features/onboarding/story/story-done-screen.tsx` chama `syncLocation({ prompt: true })`, depois da explicação na tela "Tudo pronto".
+- `src/lib/use-location-sync.ts` é o hook do layout raiz para a abertura do app e a volta do segundo plano, usando `syncLocation({ prompt: false })`.
 - O estado da sincronização (último envio, onboarding concluído e operação em andamento) pertence à sessão. Ele é zerado ao entrar em uma conta, antes de gravar o novo token, e quando a sessão expira, para que uma conta nunca herde o estado da anterior.
 
-**Contrato proposto (não publicado pelo back-end)**
+**Contrato confirmado**
 
 Toda chamada usa `src/lib/api/client.ts`, com autenticação `Authorization: Bearer <token>` e as regras de sessão do ADR 0008.
 
@@ -51,18 +43,19 @@ Toda chamada usa `src/lib/api/client.ts`, com autenticação `Authorization: Bea
 | PUT    | `/v1/me/location` | `{ latitude, longitude }` | 204, sem corpo      |
 
 - `latitude` e `longitude` são números obrigatórios, nos intervalos inclusivos −90..90 e −180..180, respectivamente.
-- O servidor também arredonda as coordenadas para duas casas decimais e as grava com a data de atualização.
-- A resposta proposta é 204, sem corpo. Também é aceita uma resposta 200 com `{ location: { latitude, longitude, updated_at } }`, em que `updated_at` é uma data ISO 8601. O app ignora o corpo da resposta de sucesso.
-- Erro esperado de validação: 422 no formato já usado, `{ message: "Dados inválidos.", code: "validation_error", errors }`, com `errors` por campo.
-- Erro esperado de autenticação: 401, tratado pelo cliente de API com o fluxo de renovação e expiração de sessão do ADR 0008.
+- O servidor arredonda as coordenadas para duas casas decimais e grava `location_updated_at`. `GET /v1/me/onboarding` devolve `latitude` e `longitude`, mas não essa data.
+- A rota não altera perfil ou endereço e não chama o geocodificador. Aceita chamadas antes da conclusão do onboarding; o app mantém a decisão de enviar só depois de `onboarding_completed = true`.
+- Erro de validação: 422 no formato já usado, `{ message: "Dados inválidos.", code: "validation_error", errors }`, com `errors` por campo.
+- Erro de autenticação: 401, tratado pelo cliente de API com o fluxo de renovação e expiração de sessão do ADR 0008.
+- Limite de 30 requisições por minuto; excedê-lo retorna 429.
 
-**Listagem de pessoas próximas (proposta, fora do escopo deste ADR para o app)**
+**Listagem de pessoas próximas (fora do escopo deste ADR para o app)**
 
 O back-end usa a última posição salva e `maximum_distance_km` das preferências para calcular a proximidade. O app não precisa mandar coordenadas em cada listagem. Este ADR não define uma rota de listagem.
 
 ## Consequências
 
-- Para trocar para a rota própria, o back-end precisa publicar a rota e confirmar o contrato; depois, o app muda `LOCATION_API_ENABLED` para `true`.
-- Enquanto a chave estiver em `false`, a sincronização reescreve o perfil com os mesmos valores lidos do servidor. Se o perfil mudar entre a leitura e o envio (não há tela de edição de perfil hoje), a escrita mais recente vence.
-- `PUT /v1/me/onboarding/profile` sem coordenadas agora apaga a posição salva, inclusive a enviada por esta sincronização. Por isso a etapa de perfil sempre manda o par de coordenadas (ver ADR 0008). Negar ou revogar a permissão continua sem apagar a posição salva no servidor.
+- A sincronização atualiza só a posição, sem ler e reenviar os campos de perfil e endereço.
+- Ao salvar o perfil, uma falha de geocodificação preserva as coordenadas já salvas. Negar ou revogar a permissão também não apaga a posição salva no servidor.
+- `PUT /v1/me/onboarding/profile` continua aceitando o par opcional `latitude`/`longitude`. Enviar o par nulo aciona a geocodificação em vez de apagar a posição. A pessoa deixa de poder remover a localização salva enviando esse par nulo; consequência aceita para o MVP em 2026-12-21.
 - Localização em segundo plano segue fora do MVP. A sincronização ocorre com o app em uso, inclusive ao voltar do segundo plano.

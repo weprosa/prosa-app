@@ -7,12 +7,6 @@ import { readRoundedCoordinates } from '@/lib/location';
 import { ensureLocationPermission, type PermissionResult } from '@/lib/permissions';
 import { getSession, isExpired } from '@/lib/session';
 
-/**
- * Contrato proposto (docs/adr/0014): desligado até o back-end publicar `PUT /v1/me/location`.
- * Enquanto isso, a posição vai pela rota confirmada `PUT /v1/me/onboarding/profile`.
- */
-export const LOCATION_API_ENABLED = false;
-
 export type LocationSyncStatus =
   /** Posição lida e enviada ao servidor. */
   | 'sent'
@@ -47,16 +41,6 @@ export type LocationSyncOptions = {
 /** Campos de `GET /v1/me/onboarding` usados aqui (ADR 0008). */
 type OnboardingProfile = {
   onboarding_completed?: boolean;
-  nickname: string | null;
-  birth_date: string | null;
-  gender_identity: string | null;
-  postal_code: string | null;
-  street: string | null;
-  neighborhood: string | null;
-  city: string | null;
-  state: string | null;
-  latitude: number | null;
-  longitude: number | null;
 };
 
 type OnboardingProfileResponse = { user: OnboardingProfile };
@@ -65,6 +49,8 @@ type Coordinates = { latitude: number; longitude: number };
 
 const SYNC_INTERVAL_MS = 10 * 60 * 1000;
 const PERMISSION_TIMEOUT_MS = 15_000;
+/** Só acontecem com a permissão já liberada: pedir de novo não mudaria o resultado. */
+const REUSABLE_STATUSES = new Set<LocationSyncStatus>(['sent', 'unchanged', 'unavailable']);
 
 let lastSent: { latitude: number; longitude: number; sentAt: number } | null = null;
 let inFlight: Promise<LocationSyncResult> | null = null;
@@ -125,14 +111,12 @@ async function performSync(
 
     // A posição só interessa depois do onboarding. Antes disso, nem pedimos permissão
     // nem lemos o GPS.
-    let profile: OnboardingProfile | null = null;
     if (!onboardingCompleted) {
       try {
         const { user } = await api<OnboardingProfileResponse>('/v1/me/onboarding', { signal });
         if (currentGeneration !== generation) return { status: 'no-session' };
         if (user.onboarding_completed !== true) return { status: 'onboarding-incomplete' };
         onboardingCompleted = true;
-        profile = user;
       } catch {
         return { status: 'failed' };
       }
@@ -158,12 +142,12 @@ async function performSync(
     }
 
     try {
-      const changed = await sendCoordinates(coordinates, profile, signal);
+      await sendCoordinates(coordinates, signal);
       if (currentGeneration !== generation) return { status: 'no-session' };
       if (signal?.aborted) return { status: 'failed' };
 
       lastSent = { ...coordinates, sentAt: Date.now() };
-      return changed ? { status: 'sent', ...coordinates } : { status: 'unchanged' };
+      return { status: 'sent', ...coordinates };
     } catch {
       return { status: 'failed' };
     }
@@ -172,63 +156,26 @@ async function performSync(
   }
 }
 
-/**
- * Grava a posição no servidor. Devolve false quando o servidor já tinha a mesma posição.
- *
- * Provisório (ADR 0014): sem `PUT /v1/me/location`, reenviamos o perfil salvo com as
- * coordenadas novas. A rota exige apelido, nascimento e gênero, e o PUT sem endereço o
- * apagaria, por isso todos os campos vêm de uma leitura recente de `GET /v1/me/onboarding`.
- */
-async function sendCoordinates(
-  coordinates: Coordinates,
-  savedProfile: OnboardingProfile | null,
-  signal?: AbortSignal,
-): Promise<boolean> {
-  if (LOCATION_API_ENABLED) {
-    await api<unknown>('/v1/me/location', { method: 'PUT', body: coordinates, signal });
-    return true;
-  }
-
-  const profile =
-    savedProfile ?? (await api<OnboardingProfileResponse>('/v1/me/onboarding', { signal })).user;
-  if (profile.latitude === coordinates.latitude && profile.longitude === coordinates.longitude) {
-    return false;
-  }
-  if (!profile.nickname || !profile.birth_date || !profile.gender_identity) {
-    throw new Error('Perfil incompleto: não dá para reenviar as coordenadas.');
-  }
-  if (signal?.aborted) throw new Error('Envio cancelado.');
-
-  await api<unknown>('/v1/me/onboarding/profile', {
-    method: 'PUT',
-    body: {
-      nickname: profile.nickname,
-      birth_date: profile.birth_date,
-      gender_identity: profile.gender_identity,
-      postal_code: profile.postal_code,
-      street: profile.street,
-      neighborhood: profile.neighborhood,
-      city: profile.city,
-      state: profile.state,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-    },
-    signal,
-  });
-  return true;
+/** Grava a posição pela rota confirmada `PUT /v1/me/location` (ADR 0014). */
+async function sendCoordinates(coordinates: Coordinates, signal?: AbortSignal): Promise<void> {
+  await api<unknown>('/v1/me/location', { method: 'PUT', body: coordinates, signal });
 }
 
 /**
  * Lê a posição atual e envia ao back-end. Nunca lança erro; chamadas simultâneas se juntam.
- * Um pedido com `prompt` não herda o resultado de um envio silencioso em andamento (que nunca
- * mostra o diálogo): espera ele terminar e roda o seu.
+ * Um pedido com `prompt` espera o envio silencioso em andamento. Se ele já tinha permissão,
+ * aproveita o resultado, para não esperar o GPS duas vezes; senão roda o seu, com o diálogo.
  */
 export function syncLocation(options: LocationSyncOptions): Promise<LocationSyncResult> {
   if (inFlight && (inFlightPrompts || !options.prompt)) return inFlight;
 
   const currentGeneration = generation;
-  const operation = (inFlight ?? Promise.resolve())
-    .then(() => performSync(options, currentGeneration))
+  const operation = (inFlight ?? Promise.resolve(null))
+    .then((previous) =>
+      previous && REUSABLE_STATUSES.has(previous.status)
+        ? previous
+        : performSync(options, currentGeneration),
+    )
     .finally(() => {
       // Uma operação invalidada não pode apagar a promessa de uma sessão nova.
       if (inFlight === operation) inFlight = null;

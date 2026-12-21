@@ -17,7 +17,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0011](0011-narrativa-do-onboarding.md)       | Narrativa do onboarding                       | Aceito   |
 | [0012](0012-ditado-por-voz.md)                | Ditado por voz na narrativa                   | Aceito   |
 | [0013](0013-endereco-por-cep.md)              | Endereço pelo CEP com ViaCEP                  | Aceito   |
-| [0014](0014-sincronizacao-de-localizacao.md)  | Sincronização de localização                  | Proposto |
+| [0014](0014-sincronizacao-de-localizacao.md)  | Sincronização de localização                  | Aceito   |
 | [0015](0015-recaptcha-no-cadastro.md)         | reCAPTCHA no cadastro                         | Aceito   |
 | [0016](0016-foto-desfocada-antes-do-match.md) | Foto desfocada antes do match                 | Aceito   |
 | [0017](0017-onboarding-em-cinco-etapas.md)    | Onboarding em cinco etapas                    | Proposto |

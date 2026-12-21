@@ -19,7 +19,7 @@ O back-end publicou as rotas e campos novos (commits `c76777e` e `ecac48e`). O a
 - O app conclui no fim da etapa 5 com `PUT /visibility` seguido de `POST /complete` (`useFinishOnboarding`). Se a conclusão recusar, ele relê o onboarding e leva à etapa que falta.
 - Fotos: envelopes `photos`/`photo`, limite de 6, 422 com as mensagens do contrato, DELETE recompacta, `PUT /photos/order` valida o conjunto completo. A `url` é assinada (1 h), vinculada ao `viewer` e **também exige o Bearer**: o app manda `Authorization` à `expo-image`, com cache só em memória, limpo no fim da sessão. Uma imagem que falha pede URLs novas, no máximo uma vez por minuto. O servidor converte para JPEG e remove EXIF (conferido).
 - O upload no aparelho usa `File` do `expo-file-system`: o `fetch` do Expo (SDK 58) recusa a parte `{ uri, name, type }` do FormData do React Native, que a versão anterior do app usava.
-- Geocodificação: com o par nulo, o servidor tenta CEP e depois cidade + UF; sem resultado único, salva o par nulo. O app avisa quando a etapa 1 volta sem coordenadas.
+- Geocodificação (revisada em 2026-12-21, `prosa-api` `881afdc`): com o par nulo, o servidor tenta CEP e depois cidade + UF e usa o primeiro resultado. Se não achar, preserva as coordenadas já salvas; o par só volta nulo para quem nunca teve posição, e o app avisa quando a etapa 1 volta sem coordenadas. A posição do aparelho vai por `PUT /v1/me/location` ([ADR 0014](../adr/0014-sincronizacao-de-localizacao.md)).
 - `prefer_not_to_say` é aceito na identidade e recusado em `target_genders`; a matriz recíproca está na consulta e em `isEligible`.
 - `photos_count` não existe no `OnboardingUserResource`; o app não depende dele.
 
