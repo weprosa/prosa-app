@@ -3,12 +3,13 @@
 - Status: Proposto (aguarda acordo com os responsáveis de back-end e de IA)
 - Data: 2026-11-09
 - Revisão da auditoria: 2026-12-11 (`prosa-api` main `39d1cb2`)
+- Revisão de localização: 2026-12-21 (`prosa-api` main `881afdc`)
 
 ## Contexto
 
 O back-end é em PHP com Laravel. Autenticação, dados iniciais do onboarding, narrativa e sugestões já têm rotas implementadas. A integração da IA fica sob responsabilidade do servidor; o app só consome a API.
 
-As referências de código do servidor neste ADR são relativas à raiz do repositório `prosa-api`, em `main` no commit `39d1cb2`. A conferência foi estática; não confirma configuração nem disponibilidade em produção.
+As referências de código do servidor neste ADR são relativas à raiz do repositório `prosa-api`, em `main` no commit `39d1cb2`. A conferência foi estática; não confirma configuração nem disponibilidade em produção. A revisão de localização usa o commit `881afdc`, `docs/onboarding.md` ("Atualização de localização") e `docs/matching.md` ("Localização"). Para essa rota, a conferência em produção de 2026-12-21 confirmou 401 sem token (ver [ADR 0014](0014-sincronizacao-de-localizacao.md)).
 
 ## Decisão
 
@@ -44,7 +45,7 @@ Já vale para o app:
 - `GET /v1/me/onboarding` e os PUTs de perfil, preferências e estilo de vida exigem Bearer e respondem `{ user: OnboardingUser }`. Fontes: `routes/api.php` e `app/Http/Controllers/Api/V1/OnboardingController.php`. Os tipos do app ficam em `src/features/onboarding/onboarding-service.ts`.
 - `app/Http/Resources/OnboardingUserResource.php` devolve perfil, coordenadas, `onboarding_completed`, `story_completed`, `story_completed_at` (ISO 8601 ou `null`) e `preferences`. Endereço está sempre presente como texto ou `null`; `preferences` é objeto ou `null`. O app normaliza preferências nulas. Também devolve `lifestyle_completed` e `photo_visibility` (`visible`, `private` ou `null`); não tem `photos_count`.
 - `PUT /v1/me/onboarding/profile`: exige `nickname` (até 100 caracteres), nascimento válido de pessoa com 18 anos ou mais e `gender_identity` (`woman`, `man`, `non_binary`, `prefer_not_to_say`). O app envia a data como `YYYY-MM-DD`. Aceita endereço opcional/nulo: `postal_code` (até 20), `street` (até 255), `neighborhood`, `city` e `state` (até 100 cada). Fonte: `app/Http/Requests/Onboarding/UpdateProfileRequest.php` e `app/Enums/GenderIdentity.php`. No app, CEP, logradouro, cidade e UF são obrigatórios; bairro é opcional. CEP com 8 dígitos, logradouro sem número de até 150 caracteres e UF de 2 letras são restrições do app ([ADR 0013](0013-endereco-por-cep.md)).
-- Latitude e longitude são opcionais, mas uma exige a outra, nos intervalos −90..90 e −180..180 (`UpdateProfileRequest.php`). `app/Actions/Onboarding/UpdateProfileAction.php` arredonda o par para duas casas decimais. Com o par nulo, endereço alterado ou sem coordenadas salvas, o servidor geocodifica por CEP e depois cidade + UF (`app/Services/Matching/ProfileGeocoder.php`); sem resultado único, salva o par nulo e o app avisa que as sugestões dependem da localização.
+- Latitude e longitude são opcionais, mas uma exige a outra, nos intervalos −90..90 e −180..180 (`UpdateProfileRequest.php`). `app/Actions/Onboarding/UpdateProfileAction.php` arredonda o par para duas casas decimais. Com o par nulo, endereço alterado ou sem coordenadas salvas, o servidor geocodifica por CEP e depois cidade + UF (`app/Services/Matching/ProfileGeocoder.php`); usa o primeiro resultado, sem exigir resultado único. O geocodificador identifica-se com User-Agent, registra falhas e usa cache. Se falhar, preserva as coordenadas já salvas; sem posição, o app avisa que as sugestões dependem da localização.
 - `PUT /v1/me/onboarding/preferences`: exige `minimum_age` (18..100), `maximum_age` (entre o mínimo e 100), `maximum_distance_km` (1..500), `target_genders` (1..3 gêneros, sem repetição), `relationship_intention` (`serious_relationship`, `casual`, `open_to_exploring`) e `target_child_situation` (`has_children`, `wants_children`, `does_not_want_children`, `open_to_children`). Fontes: `app/Http/Requests/Onboarding/UpdateUserPreferencesRequest.php`, `app/Enums/RelationshipIntention.php` e `ChildSituation.php`. O app limita o slider de distância a 100 km e representa o máximo de idade 100 como "50+"; deve preservar valores recebidos até a pessoa alterar o controle.
 - `PUT /v1/me/onboarding/lifestyle`: aceita campos opcionais/nulos `alcohol_frequency` e `smoking_frequency` (`never`, `social`, `frequent`), `religion_id` existente e `religion_importance` (`low`, `medium`, `high`). Fontes: `app/Http/Requests/Onboarding/UpdateLifestyleRequest.php`, `app/Enums/LifestyleFrequency.php` e `MatchImportance.php`. `app/Actions/Onboarding/UpdateLifestyleAction.php` marca `lifestyle_completed = true`, mesmo com tudo vazio; não conclui o onboarding.
 - `PUT /v1/me/onboarding/visibility` salva `photo_visibility` e `POST /v1/me/onboarding/complete` conclui, validando perfil, endereço, preferências, `lifestyle_completed` e visibilidade (aceita zero fotos; idempotente). `POST /story/complete` exige o onboarding concluído. Fotos próprias em `/v1/me/photos` (lista, upload, exclusão, ordem e arquivo assinado com Bearer). Contrato efetivo no [contrato v2, "Estado da integração"](../contracts/onboarding-v2.md#estado-da-integração-2026-12-12).
@@ -66,7 +67,7 @@ Pendências do onboarding:
 
 - `GET /v1/religions` é público e devolve `{ religions: [{ id, name, sort_order }] }` (`routes/api.php`, `app/Http/Controllers/Api/V1/ReligionController.php` e `app/Http/Resources/ReligionResource.php`). O app ainda usa IDs fixos em `RELIGION_OPTIONS`. `database/seeders/ReligionSeeder.php` identifica as religiões pelo nome, sem fixar IDs. Trocar pelo catálogo evita rejeição ou associação com outra religião.
 - "Prefiro não dizer" vale só para a identidade; `target_genders` aceita os três gêneros. A matriz recíproca está em `MatchingCandidateRepository` e em `MatchingService::isEligible`.
-- A etapa de perfil sempre manda o par `latitude`/`longitude`: as coordenadas já salvas, as lidas agora, ou `null` quando a pessoa troca a cidade à mão. Sem isso, o PUT de perfil apagaria as coordenadas salvas. Isso também dá à pessoa um jeito de retirar a localização.
+- A etapa de perfil sempre manda o par `latitude`/`longitude`: as coordenadas já salvas, as lidas agora, ou `null` quando a pessoa troca a cidade à mão. O par nulo aciona a geocodificação; se ela falhar, as coordenadas salvas são preservadas. A pessoa deixa de poder remover a localização salva por esse envio, consequência aceita para o MVP em 2026-12-21 ([ADR 0014](0014-sincronizacao-de-localizacao.md)).
 - A sincronização de localização usa `onboarding_completed` para saber quando enviar a posição ([ADR 0014](0014-sincronizacao-de-localizacao.md)).
 - Trocar o interesse na etapa 1 depois de salvar as preferências exige um segundo PUT (`/preferences`) com todos os campos. O app precisa preservar combinações já salvas até a pessoa alterar o controle, sem convertê-las silenciosamente para "Todos".
 
@@ -78,11 +79,14 @@ Pendências do cadastro:
 
 - Capítulos e perguntas: `GET /v1/me/onboarding/questions`. Respostas: `PUT` e `DELETE /v1/me/onboarding/questions/{id}/answer`. Conclusão: `POST /v1/me/onboarding/story/complete`. Fontes: `routes/api.php` e `app/Http/Controllers/Api/V1/OnboardingController.php`. Formatos, erros e cache no [ADR 0011](0011-narrativa-do-onboarding.md); a precedência de retomada está acima.
 
+### Capacidade implementada hoje: localização
+
+- `PUT /v1/me/location` exige Bearer, recebe `{ latitude, longitude }` e responde 204, sem corpo. Ambos são números obrigatórios, nos intervalos inclusivos −90..90 e −180..180. Arredonda para duas casas decimais e grava `location_updated_at`, sem alterar perfil/endereço nem chamar o geocodificador. Erros: 401 conforme o fluxo de sessão acima, 422 `validation_error` e 429 acima de 30 requisições por minuto. Aceita chamadas antes da conclusão do onboarding; o app mantém o envio só depois de `onboarding_completed`. Contrato e sincronização no [ADR 0014](0014-sincronizacao-de-localizacao.md).
+
 ### Proposto, sem rota no back-end
 
 Ausência conferida em `routes/api.php`:
 
-- Posição do usuário (`PUT /v1/me/location`): contrato e chave de ativação no [ADR 0014](0014-sincronizacao-de-localizacao.md).
 - Perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão), fotos de terceiros, desfazer match, bloquear, denunciar, não lidas e status online: sem rota. O app omite essas partes. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
 
 ### Capacidade implementada hoje: sugestões

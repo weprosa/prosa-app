@@ -356,8 +356,9 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
         neighborhood: trimmedNeighborhood || null,
         city: trimmedCity,
         state,
-        // O PUT sem coordenadas apaga as salvas no servidor. Por isso sempre mandamos o par:
-        // as já salvas (cidade intacta), as lidas agora, ou null quando a cidade mudou à mão.
+        // Sempre mandamos o par: as coordenadas salvas, as lidas agora, ou null quando a cidade
+        // mudou à mão. Com null, o servidor geocodifica o endereço; se não encontrar, mantém
+        // as coordenadas já salvas.
         latitude: position?.latitude ?? null,
         longitude: position?.longitude ?? null,
         target_genders:
@@ -367,14 +368,14 @@ function ProfileForm({ user }: { user: OnboardingUser }) {
       },
       {
         onSuccess: (saved) => {
-          // Sem GPS, o servidor tenta achar o endereço no mapa; quando não acha, devolve o par
-          // nulo e a pessoa fica fora das sugestões até informar uma localização.
+          // O par só volta nulo quando a pessoa nunca teve coordenadas e o endereço não foi
+          // encontrado. A tela "Tudo pronto" pede a localização de novo e a envia (ADR 0014).
           if (saved.latitude === null || saved.longitude === null) {
             showToast({
               tone: 'info',
               title: 'Não conseguimos localizar seu endereço.',
               message:
-                'As sugestões dependem da sua localização. Você pode usar a localização atual ao editar seu perfil.',
+                'As sugestões dependem da sua localização. No fim do cadastro, vamos pedir para usar a localização do aparelho.',
             });
           }
           completeStep();

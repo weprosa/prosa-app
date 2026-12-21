@@ -13,10 +13,11 @@ type PermissionResponse = { granted: boolean; canAskAgain: boolean };
 async function ensure(
   get: () => Promise<PermissionResponse>,
   request: () => Promise<PermissionResponse>,
+  { alwaysRequest = false } = {},
 ): Promise<PermissionResult> {
   const current = await get();
   if (current.granted) return 'granted';
-  if (!current.canAskAgain) return 'blocked';
+  if (!current.canAskAgain && !alwaysRequest) return 'blocked';
 
   const next = await request();
   if (next.granted) return 'granted';
@@ -26,9 +27,17 @@ async function ensure(
 // Peça cada permissão no momento do uso, depois de a tela explicar o porquê, e
 // nunca na abertura do app (docs/adr/0006).
 
-/** Localização só com o app em uso. Segundo plano está fora do MVP. */
+/**
+ * Localização só com o app em uso. Segundo plano está fora do MVP.
+ *
+ * Pede mesmo com `canAskAgain` false: no Android, o Expo só atualiza esse valor num pedido, e a
+ * pessoa pode ter trocado para "Perguntar sempre" nos Ajustes. Bloqueada de verdade, o sistema
+ * responde sem mostrar o diálogo.
+ */
 export const ensureLocationPermission = () =>
-  ensure(Location.getForegroundPermissionsAsync, Location.requestForegroundPermissionsAsync);
+  ensure(Location.getForegroundPermissionsAsync, Location.requestForegroundPermissionsAsync, {
+    alwaysRequest: true,
+  });
 
 /** Só consulta, sem mostrar diálogo: serve para reconferir ao voltar das configurações. */
 export async function checkLocationPermission(): Promise<PermissionResult> {

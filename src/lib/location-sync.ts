@@ -7,14 +7,9 @@ import { readRoundedCoordinates } from '@/lib/location';
 import { ensureLocationPermission, type PermissionResult } from '@/lib/permissions';
 import { getSession, isExpired } from '@/lib/session';
 
-/** Contrato proposto (docs/adr/0014): desligado até o back-end publicar `PUT /v1/me/location`. */
-export const LOCATION_API_ENABLED = false;
-
 export type LocationSyncStatus =
   /** Posição lida e enviada ao servidor. */
   | 'sent'
-  /** Contrato de envio ainda desligado: nenhuma posição foi enviada. */
-  | 'not-sent'
   /** Mesma posição (2 casas) enviada há pouco: nada a fazer. */
   | 'unchanged'
   /** Sem sessão válida: nada a enviar. */
@@ -43,10 +38,19 @@ export type LocationSyncOptions = {
   signal?: AbortSignal;
 };
 
-type OnboardingStatusResponse = { user: { onboarding_completed?: boolean } };
+/** Campos de `GET /v1/me/onboarding` usados aqui (ADR 0008). */
+type OnboardingProfile = {
+  onboarding_completed?: boolean;
+};
+
+type OnboardingProfileResponse = { user: OnboardingProfile };
+
+type Coordinates = { latitude: number; longitude: number };
 
 const SYNC_INTERVAL_MS = 10 * 60 * 1000;
 const PERMISSION_TIMEOUT_MS = 15_000;
+/** Só acontecem com a permissão já liberada: pedir de novo não mudaria o resultado. */
+const REUSABLE_STATUSES = new Set<LocationSyncStatus>(['sent', 'unchanged', 'unavailable']);
 
 let lastSent: { latitude: number; longitude: number; sentAt: number } | null = null;
 let inFlight: Promise<LocationSyncResult> | null = null;
@@ -105,11 +109,11 @@ async function performSync(
     }
     if (signal?.aborted) return { status: 'failed' };
 
-    // A posição só interessa depois do onboarding (o servidor marca ao salvar o estilo de
-    // vida). Antes disso, nem pedimos permissão nem lemos o GPS.
+    // A posição só interessa depois do onboarding. Antes disso, nem pedimos permissão
+    // nem lemos o GPS.
     if (!onboardingCompleted) {
       try {
-        const { user } = await api<OnboardingStatusResponse>('/v1/me/onboarding', { signal });
+        const { user } = await api<OnboardingProfileResponse>('/v1/me/onboarding', { signal });
         if (currentGeneration !== generation) return { status: 'no-session' };
         if (user.onboarding_completed !== true) return { status: 'onboarding-incomplete' };
         onboardingCompleted = true;
@@ -122,7 +126,6 @@ async function performSync(
     if (currentGeneration !== generation) return { status: 'no-session' };
     if (permission !== 'granted') return { status: permission };
     if (signal?.aborted) return { status: 'failed' };
-    if (!LOCATION_API_ENABLED) return { status: 'not-sent' };
 
     const coordinates = await readRoundedCoordinates();
     if (currentGeneration !== generation) return { status: 'no-session' };
@@ -139,11 +142,7 @@ async function performSync(
     }
 
     try {
-      await api<unknown>('/v1/me/location', {
-        method: 'PUT',
-        body: coordinates,
-        signal,
-      });
+      await sendCoordinates(coordinates, signal);
       if (currentGeneration !== generation) return { status: 'no-session' };
       if (signal?.aborted) return { status: 'failed' };
 
@@ -157,17 +156,26 @@ async function performSync(
   }
 }
 
+/** Grava a posição pela rota confirmada `PUT /v1/me/location` (ADR 0014). */
+async function sendCoordinates(coordinates: Coordinates, signal?: AbortSignal): Promise<void> {
+  await api<unknown>('/v1/me/location', { method: 'PUT', body: coordinates, signal });
+}
+
 /**
  * Lê a posição atual e envia ao back-end. Nunca lança erro; chamadas simultâneas se juntam.
- * Um pedido com `prompt` não herda o resultado de um envio silencioso em andamento (que nunca
- * mostra o diálogo): espera ele terminar e roda o seu.
+ * Um pedido com `prompt` espera o envio silencioso em andamento. Se ele já tinha permissão,
+ * aproveita o resultado, para não esperar o GPS duas vezes; senão roda o seu, com o diálogo.
  */
 export function syncLocation(options: LocationSyncOptions): Promise<LocationSyncResult> {
   if (inFlight && (inFlightPrompts || !options.prompt)) return inFlight;
 
   const currentGeneration = generation;
-  const operation = (inFlight ?? Promise.resolve())
-    .then(() => performSync(options, currentGeneration))
+  const operation = (inFlight ?? Promise.resolve(null))
+    .then((previous) =>
+      previous && REUSABLE_STATUSES.has(previous.status)
+        ? previous
+        : performSync(options, currentGeneration),
+    )
     .finally(() => {
       // Uma operação invalidada não pode apagar a promessa de uma sessão nova.
       if (inFlight === operation) inFlight = null;

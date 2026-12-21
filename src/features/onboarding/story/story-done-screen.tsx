@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { Stack, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 
 import { Button, Notice, Screen, showToast, spacing, Text, TextButton } from '@/design-system';
 import { syncLocation } from '@/lib/location-sync';
 import { resetTo } from '@/lib/navigation';
+import { checkLocationPermission } from '@/lib/permissions';
 
 const ILLUSTRATION = { width: 136, height: 96 };
 const LOCATION_LIMITED_MESSAGE =
@@ -29,6 +30,26 @@ export function StoryDoneScreen() {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => subscription.remove();
   }, [isFocused]);
+
+  // Voltando dos Ajustes com a permissão liberada, o aviso de bloqueio some. O envio da
+  // posição já acontece na volta do segundo plano (use-location-sync).
+  useEffect(() => {
+    if (!locationBlocked) return;
+
+    let wentToBackground = false;
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background') wentToBackground = true;
+      if (nextState !== 'active' || !wentToBackground) return;
+      wentToBackground = false;
+      void checkLocationPermission().then(
+        (permission) => {
+          if (permission !== 'blocked') setLocationBlocked(false);
+        },
+        () => undefined,
+      );
+    });
+    return () => subscription.remove();
+  }, [locationBlocked]);
 
   function completeOnboarding(message?: string) {
     if (message) {
@@ -67,7 +88,6 @@ export function StoryDoneScreen() {
           break;
         case 'unavailable':
         case 'failed':
-        case 'not-sent':
           completeOnboarding(LOCATION_RETRY_MESSAGE);
           break;
       }

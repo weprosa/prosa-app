@@ -15,7 +15,7 @@ O app deve precisar de localização (encontrar pessoas por perto) e de câmera 
 - **Câmera e biblioteca de fotos** via `expo-image-picker`. Microfone desativado.
 - Os textos de permissão ficam em `app.config.ts`, em português, dizendo para que o dado serve.
 - **Pedir no momento do uso**, depois de a tela explicar o motivo. Nunca na abertura do app nem em sequência.
-- Todo pedido passa por `src/lib/permissions.ts`, que devolve `granted`, `denied` ou `blocked`. Em `blocked`, a tela explica e oferece abrir os Ajustes.
+- Todo pedido passa por `src/lib/permissions.ts`, que devolve `granted`, `denied` ou `blocked`. Em `blocked`, a tela explica e oferece abrir os Ajustes. O pedido de localização é sempre feito ao sistema, mesmo com `canAskAgain` falso: no Android, o Expo só atualiza esse valor num pedido, e a pessoa pode ter escolhido "Perguntar sempre" nos Ajustes.
 - O app precisa continuar utilizável com qualquer permissão negada, com um caminho alternativo (informar a cidade à mão, por exemplo).
 - Fora do MVP: localização em segundo plano, microfone, contatos, notificações push e rastreamento (ATT).
 
