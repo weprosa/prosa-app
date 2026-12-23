@@ -2,6 +2,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { getPhotoStoreGeneration } from '@/lib/photos';
 import { SessionChangedError, UserFacingError } from '@/lib/photos/types';
 import { paramString } from '@/lib/route-params';
 
+import { showOnboardingError } from '@/features/onboarding/onboarding-errors';
 import {
   completeOnboarding,
   fetchOnboarding,
@@ -89,18 +91,20 @@ export function useCompleteOnboardingStep(
   return { completeStep, navigating };
 }
 
-/** Modo de edição das etapas, aberto pelo Meu perfil com `edit=1`. */
+/** Modo de edição das etapas, aberto pelo Meu perfil e por Configurações com `edit=1`. */
 export function useIsEditingOnboarding(): boolean {
   const { edit } = useLocalSearchParams<{ edit?: string | string[] }>();
   return paramString(edit) === '1';
 }
 
-export function useOnboarding(): UseQueryResult<OnboardingUser> {
+/** `alwaysRefetch` relê o servidor ao montar, mesmo com dados em cache. */
+export function useOnboarding({ alwaysRefetch = false } = {}): UseQueryResult<OnboardingUser> {
   return useQuery({
     queryKey: onboardingQueryKey,
     queryFn: ({ signal }) => fetchOnboarding(signal),
     // Preserva o interesse em memória entre as etapas, até salvar as preferências.
     staleTime: Infinity,
+    refetchOnMount: alwaysRefetch ? 'always' : true,
   });
 }
 
@@ -179,6 +183,47 @@ export function useSaveLifestyle(): UseMutationResult<OnboardingUser, Error, Lif
 }
 
 /**
+ * Salva a visibilidade e guarda a resposta no cache, só se a sessão ainda for a do início:
+ * uma resposta que chega depois de trocar de conta não entra no cache da conta nova.
+ */
+async function savePhotoVisibility(
+  queryClient: QueryClient,
+  visibility: PhotoVisibility,
+): Promise<OnboardingUser> {
+  const generation = getPhotoStoreGeneration();
+  const saved = await updatePhotoVisibility(visibility);
+  if (generation !== getPhotoStoreGeneration()) throw new SessionChangedError();
+  queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, saved);
+  return saved;
+}
+
+/** Edição por Configurações: salva só a visibilidade, sem concluir o onboarding de novo. */
+export function useSavePhotoVisibility(): UseMutationResult<
+  OnboardingUser,
+  Error,
+  PhotoVisibility,
+  number
+> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    // Em fila: salvar, voltar e escolher o contrário não pode chegar ao servidor fora de ordem.
+    scope: { id: 'photo-visibility' },
+    mutationFn: (visibility) => savePhotoVisibility(queryClient, visibility),
+    onMutate: () => getPhotoStoreGeneration(),
+    // Aqui, e não na tela: quem sai antes da resposta precisa saber que a escolha não foi salva.
+    onError: (error, _visibility, generation) => {
+      if (generation === getPhotoStoreGeneration()) showOnboardingError(error);
+    },
+    // Cobre o que `completeStep` não cobre: voltar antes de o salvamento terminar, e uma falha
+    // em que o servidor pode ter salvado sem a resposta chegar.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+/**
  * Fim da etapa 5: salva a visibilidade e conclui o onboarding, nessa ordem. As duas chamadas
  * podem ser repetidas sem efeito extra, então uma nova tentativa refaz as duas.
  * Se a conclusão falhar, a escolha já salva entra no cache e a retomada volta para a etapa 5.
@@ -193,11 +238,8 @@ export function useFinishOnboarding(): UseMutationResult<
 
   return useMutation({
     mutationFn: async (visibility) => {
-      // A sessão do início vale para as duas chamadas: trocar de conta no meio interrompe.
-      const generation = getPhotoStoreGeneration();
-      const saved = await updatePhotoVisibility(visibility);
-      if (generation !== getPhotoStoreGeneration()) throw new SessionChangedError();
-      queryClient.setQueryData<OnboardingUser>(onboardingQueryKey, saved);
+      // Trocar de conta no meio interrompe aqui, antes da conclusão.
+      await savePhotoVisibility(queryClient, visibility);
       return completeOnboarding();
     },
     // Guarda a sessão do início: uma resposta que chega depois de trocar de conta não entra no cache.

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { resetTo } from '@/lib/navigation';
+import type { PhotoVisibility } from '@/lib/photos';
 import { clearSession, getSession } from '@/lib/session';
 import { resetUserData } from '@/lib/session-reset';
 import { basicsFromPreferences, type BasicPreferences } from '@/lib/social';
@@ -11,6 +12,7 @@ type MyProfileResponse = {
     nickname: string | null;
     birth_date: string | null;
     city?: string | null;
+    photo_visibility?: PhotoVisibility | null;
     preferences: BasicPreferences | null;
   };
 };
@@ -39,6 +41,8 @@ export async function fetchMyProfile(signal?: AbortSignal) {
     age: ageFromBirthDate(user.birth_date),
     city: user.city?.trim() || null,
     basics: basicsFromPreferences(user.preferences),
+    /** `null`: a pessoa ainda não escolheu. */
+    photoVisibility: user.photo_visibility ?? null,
   };
 }
 
