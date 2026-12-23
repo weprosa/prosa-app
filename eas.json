@@ -9,7 +9,9 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://prosa-api-production-xrtdnk.laravel.cloud/api",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "28754462531-ubs6tlvobh405f3fte3ge0kajlbfobuc.apps.googleusercontent.com",
-        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": "6LdbPDcuAAAAACnCEjexaPXng--wK25QEDS0KRtT"
+        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": "6LdbPDcuAAAAACnCEjexaPXng--wK25QEDS0KRtT",
+        "EXPO_PUBLIC_PUSHER_KEY": "8d131ad525beeadfdad2",
+        "EXPO_PUBLIC_PUSHER_CLUSTER": "sa1"
       }
     },
     "preview": {
@@ -17,7 +19,9 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://prosa-api-production-xrtdnk.laravel.cloud/api",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "28754462531-ubs6tlvobh405f3fte3ge0kajlbfobuc.apps.googleusercontent.com",
-        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": ""
+        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": "",
+        "EXPO_PUBLIC_PUSHER_KEY": "8d131ad525beeadfdad2",
+        "EXPO_PUBLIC_PUSHER_CLUSTER": "sa1"
       },
       "android": {
         "buildType": "apk"
@@ -28,7 +32,9 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://prosa-api-production-xrtdnk.laravel.cloud/api",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "28754462531-ubs6tlvobh405f3fte3ge0kajlbfobuc.apps.googleusercontent.com",
-        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": ""
+        "EXPO_PUBLIC_RECAPTCHA_ANDROID_SITE_KEY": "",
+        "EXPO_PUBLIC_PUSHER_KEY": "8d131ad525beeadfdad2",
+        "EXPO_PUBLIC_PUSHER_CLUSTER": "sa1"
       }
     }
   }
