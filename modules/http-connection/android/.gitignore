@@ -1,0 +1,2 @@
+# O .gitignore da raiz só cobre /android; aqui a pasta android/ é código nosso.
+/build
