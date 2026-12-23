@@ -6,6 +6,10 @@ import { Photo } from './photo';
 export type AvatarProps = {
   name: string;
   uri?: string | null;
+  /** Repassados ao `Photo`: foto protegida por sessão e com URL que se renova. */
+  headers?: Record<string, string>;
+  cacheKey?: string;
+  onError?: () => void;
   size?: 'sm' | 'md' | 'lg';
   ring?: boolean;
   blurred?: boolean;
@@ -19,6 +23,9 @@ const diameters = { sm: sizes.avatarSm, md: sizes.avatarMd, lg: sizes.avatarLg }
 export function Avatar({
   name,
   uri,
+  headers,
+  cacheKey,
+  onError,
   size = 'md',
   ring = false,
   blurred = false,
@@ -32,6 +39,9 @@ export function Avatar({
         <Photo
           name={name}
           uri={uri}
+          headers={headers}
+          cacheKey={cacheKey}
+          onError={onError}
           blurred={blurred}
           radius="none"
           style={styles.photo}

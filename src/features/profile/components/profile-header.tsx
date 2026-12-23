@@ -1,19 +1,28 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar, LocationLabel, spacing, Text } from '@/design-system';
+import type { ProfilePhoto } from '@/lib/photos';
 
 type ProfileHeaderProps = {
   nickname: string;
   age?: number | null;
   city?: string | null;
-  photoUrl?: string | null;
-  blurred?: boolean;
+  photo?: ProfilePhoto;
+  onPhotoError?: () => void;
 };
 
-export function ProfileHeader({ nickname, age, city, photoUrl, blurred }: ProfileHeaderProps) {
+export function ProfileHeader({ nickname, age, city, photo, onPhotoError }: ProfileHeaderProps) {
   return (
     <View style={styles.header}>
-      <Avatar name={nickname} uri={photoUrl} size="lg" ring blurred={blurred} />
+      <Avatar
+        name={nickname}
+        uri={photo?.uri}
+        headers={photo?.headers}
+        cacheKey={photo?.cacheKey}
+        onError={onPhotoError}
+        size="lg"
+        ring
+      />
       <View style={styles.identity}>
         <Text variant="title" align="center" accessibilityRole="header">
           {nickname}

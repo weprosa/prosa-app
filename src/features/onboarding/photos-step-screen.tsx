@@ -12,7 +12,10 @@ import { motion, Notice, PhotoSlot, showToast, spacing, TextButton } from '@/des
 import { OnboardingStep } from '@/features/onboarding/components/onboarding-step';
 import { showOnboardingError } from '@/features/onboarding/onboarding-errors';
 import { VISIBILITY_HREF } from '@/features/onboarding/steps';
-import { useCompleteOnboardingStep } from '@/features/onboarding/use-onboarding';
+import {
+  useCompleteOnboardingStep,
+  useIsEditingOnboarding,
+} from '@/features/onboarding/use-onboarding';
 import {
   MAX_PROFILE_PHOTOS,
   pickPhoto,
@@ -46,6 +49,7 @@ function lightHaptic() {
 }
 
 export function PhotosStepScreen() {
+  const isEditing = useIsEditingOnboarding();
   const photos = useMyPhotos();
   const uploadPhoto = useUploadMyPhoto();
   const deletePhoto = useDeleteMyPhoto();
@@ -151,6 +155,8 @@ export function PhotosStepScreen() {
       title="Suas fotos"
       subtitle="Adicione até 6 fotos. Você decide quando e com quem deseja compartilhá-las."
       onContinue={continueStep}
+      // Em edição, cada foto já foi salva ao adicionar ou remover: não há o que "Salvar".
+      actionLabel={isEditing ? 'Concluir' : undefined}
       actionDisabled={operationActive}
       loading={navigating}
       secondaryAction={{ label: 'Pular por agora', onPress: continueStep }}

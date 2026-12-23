@@ -1,67 +1,31 @@
 import { router, usePathname } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, Screen, showToast, spacing } from '@/design-system';
-import type { MyPhoto } from '@/lib/social';
+import { Button, IconButton, Screen, spacing } from '@/design-system';
+import { useMyPhotos, useReloadExpiredPhotos } from '@/lib/photos';
 
 import { ProfileContent, type ProfileTab } from './components/profile-content';
 import { ProfileHeader } from './components/profile-header';
 import { ProfileInformation } from './components/profile-information';
 import { ProfileStatus } from './components/profile-status';
-import { logout, useMyProfile } from './my-profile-service';
-
-const PHOTOS: readonly MyPhoto[] = [];
+import { useMyProfile } from './my-profile-service';
 
 export function MyProfileScreen() {
   const pathname = usePathname();
   const profile = useMyProfile(pathname === '/profile');
+  const photos = useMyPhotos();
+  const reloadPhotos = useReloadExpiredPhotos();
   const [tab, setTab] = useState<ProfileTab>('photos');
-  const [loggingOut, setLoggingOut] = useState(false);
-  const leaving = useRef(false);
-
-  async function leave() {
-    if (leaving.current) return;
-    leaving.current = true;
-    setLoggingOut(true);
-    try {
-      await logout();
-    } catch {
-      showToast({
-        tone: 'error',
-        title: 'Não deu para sair',
-        message: 'Tente sair da conta de novo.',
-      });
-    } finally {
-      leaving.current = false;
-      setLoggingOut(false);
-    }
-  }
-
-  function openSettings() {
-    Alert.alert('Sua conta', undefined, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Sair da conta',
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert('Sair da conta?', 'Você pode entrar de novo quando quiser.', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Sair da conta', style: 'destructive', onPress: () => void leave() },
-          ]);
-        },
-      },
-    ]);
-  }
+  // A principal é a de menor posição, mesmo que a numeração do servidor não comece em 0.
+  const orderedPhotos = photos.data && [...photos.data].sort((a, b) => a.position - b.position);
 
   const settings = (
     <View style={styles.topBar}>
       <IconButton
         icon="settings-outline"
-        accessibilityLabel="Configurações da conta"
-        onPress={openSettings}
-        disabled={loggingOut}
-        accessibilityState={{ busy: loggingOut, disabled: loggingOut }}
+        accessibilityLabel="Configurações"
+        onPress={() => router.navigate('/settings')}
       />
     </View>
   );
@@ -84,7 +48,11 @@ export function MyProfileScreen() {
         <>
           {settings}
           <View style={styles.header}>
-            <ProfileHeader {...profile.data} />
+            <ProfileHeader
+              {...profile.data}
+              photo={orderedPhotos?.[0]}
+              onPhotoError={reloadPhotos}
+            />
             <View style={styles.edit}>
               <Button
                 label="Editar perfil"
@@ -111,14 +79,13 @@ export function MyProfileScreen() {
       tab={tab}
       onChangeTab={setTab}
       nickname={profile.data.nickname}
-      photos={PHOTOS}
-      photosMessage="Suas fotos vão aparecer aqui. Toque em + para saber mais."
-      onAddPhoto={() =>
-        showToast({
-          tone: 'info',
-          title: 'Fotos em breve',
-          message: 'O envio de fotos chega em breve.',
-        })
+      photos={orderedPhotos}
+      photosError={photos.isError}
+      retryingPhotos={photos.isFetching}
+      onRetryPhotos={() => void photos.refetch()}
+      onPhotoError={reloadPhotos}
+      onEditPhotos={() =>
+        router.navigate({ pathname: '/onboarding/photos', params: { edit: '1' } })
       }
     />
   );

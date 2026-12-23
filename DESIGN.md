@@ -313,10 +313,11 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 
 ### Avatar
 
-`AvatarProps`: `name: string`, `uri?: string | null`, `size?: 'sm' | 'md' | 'lg'` (padrão `md`), `ring?: boolean`, `blurred?: boolean`, `online?: boolean`, `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`. Os booleanos começam em `false`.
+`AvatarProps`: `name: string`, `uri?: string | null`, `headers?: Record<string, string>`, `cacheKey?: string`, `onError?: () => void`, `size?: 'sm' | 'md' | 'lg'` (padrão `md`), `ring?: boolean`, `blurred?: boolean`, `online?: boolean`, `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`. Os booleanos começam em `false`.
 
 - Círculo com diâmetro externo `sizes.avatarSm/Md/Lg` (48/64/120). `ring` acrescenta contorno coral de `borderWidths.emphasis` com respiro branco de `spacing.xxs`, dentro desse diâmetro.
 - Reutiliza `Photo`, com `expo-image`. Sem URL ou com falha de carga, fundo `surface` e inicial do nome; nome vazio usa `person-outline`. Não cria fotos.
+- `headers`, `cacheKey` e `onError` são repassados ao [`Photo`](#photo): foto protegida por sessão fica só no cache em memória, e `onError` avisa a tela para pedir URLs novas.
 - `blurred` passa `sizes.photoBlur` ao `blurRadius`. `online` acrescenta ponto `colors.online`, de `sizes.onlineIndicator`, com borda branca e posição no canto inferior direito. O estado também aparece no rótulo acessível padrão (`nome, online`).
 - O desfoque no cliente é apresentação: a proteção da imagem anterior ao match depende do servidor, conforme ADR 0016.
 
