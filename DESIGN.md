@@ -313,10 +313,11 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 
 ### Avatar
 
-`AvatarProps`: `name: string`, `uri?: string | null`, `size?: 'sm' | 'md' | 'lg'` (padrão `md`), `ring?: boolean`, `blurred?: boolean`, `online?: boolean`, `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`. Os booleanos começam em `false`.
+`AvatarProps`: `name: string`, `uri?: string | null`, `headers?: Record<string, string>`, `cacheKey?: string`, `onError?: () => void`, `size?: 'sm' | 'md' | 'lg'` (padrão `md`), `ring?: boolean`, `blurred?: boolean`, `online?: boolean`, `style?: StyleProp<ViewStyle>` e `accessibilityLabel?: string`. Os booleanos começam em `false`.
 
 - Círculo com diâmetro externo `sizes.avatarSm/Md/Lg` (48/64/120). `ring` acrescenta contorno coral de `borderWidths.emphasis` com respiro branco de `spacing.xxs`, dentro desse diâmetro.
 - Reutiliza `Photo`, com `expo-image`. Sem URL ou com falha de carga, fundo `surface` e inicial do nome; nome vazio usa `person-outline`. Não cria fotos.
+- `headers`, `cacheKey` e `onError` são repassados ao [`Photo`](#photo): foto protegida por sessão fica só no cache em memória, e `onError` avisa a tela para pedir URLs novas.
 - `blurred` passa `sizes.photoBlur` ao `blurRadius`. `online` acrescenta ponto `colors.online`, de `sizes.onlineIndicator`, com borda branca e posição no canto inferior direito. O estado também aparece no rótulo acessível padrão (`nome, online`).
 - O desfoque no cliente é apresentação: a proteção da imagem anterior ao match depende do servidor, conforme ADR 0016.
 
@@ -393,6 +394,19 @@ Abas de largura igual e altura mínima `sizes.touchTarget`, com ícone `sizes.ic
 `SectionHeaderProps`: `title: string` e `action?: { label?: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean }`.
 
 Eyebrow em `textSecondary`, com papel de título e espaço flexível para a ação à direita. Ação opcional reutiliza `TextButton` com lápis `pencil-outline` e cor `link`; rótulo padrão “Editar”. O rótulo acessível padrão inclui o nome da seção. Alvo mínimo de 48 preservado pelo TextButton; gap `spacing.xs`.
+
+### ListRow
+
+`ListRowProps`: `icon` (nome Ionicons) e `label: string` obrigatórios; `value?: string`, `chevron?: boolean` (padrão `false`), `tone?: 'default' | 'danger'` (padrão `default`), `busy?: boolean` e props de Pressable, exceto `children`/`style`.
+
+Linha tocável de listas curtas e fixas, como Configurações, agrupada sob um `SectionHeader`. Para navegar a partir de um texto solto, use `ChevronLink`.
+
+- Ícone `sizes.icon` à esquerda, rótulo em `body` e, abaixo dele, `value` em `bodySmall`/`textSecondary` com o valor atual ou um apoio curto. `chevron` indica que o toque abre outra tela; ação que acontece ali mesmo não usa.
+- Altura mínima `sizes.touchTarget` (48), recuos `spacing.sm` e gap `spacing.md`. Rótulo e valor quebram linha com fonte ampliada.
+- `danger`: ícone e rótulo em `danger` (6.5:1 sobre branco, 6:1 sobre `backgroundPressed`), para sair da conta ou ação destrutiva. A confirmação é da tela.
+- Pressionado: fundo `backgroundPressed` com cantos `radii.field` e escala `motion.pressScale.card` (0.98); com reduzir movimento, só o fundo responde. O fundo avança `spacing.sm` sobre a margem lateral, então o ícone fica alinhado ao conteúdo da tela: o contêiner precisa ter essa folga.
+- `disabled`: textos e ícones em `textDisabled`, sem reduzir a opacidade. `busy`: indicador no lugar do ícone, sem mover o rótulo. Os dois bloqueiam o toque.
+- A linha inteira é um único `button`; o rótulo acessível padrão junta `label` e `value` (“Visibilidade das fotos, Privadas”) e os estados `disabled` e `busy` são informados.
 
 ## Do's and Don'ts
 

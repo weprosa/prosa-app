@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+expoModule {
+  canBePublished false
+}
+
+group = 'com.weprosa'
+version = '0.1.0'
+
+android {
+  namespace "com.weprosa.httpconnection"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // O OkHttp vem daqui, na versão que o React Native usa. Não fixe outra versão.
+  implementation 'com.facebook.react:react-android'
+}

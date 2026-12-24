@@ -5,7 +5,6 @@ export type {
   Conversation,
   Message,
   MessagesPage,
-  MyPhoto,
   Person,
   SendMessageInput,
 } from '@/lib/social/types';

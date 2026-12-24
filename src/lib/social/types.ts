@@ -50,5 +50,3 @@ export type Basic = {
   label: string;
   icon: ComponentProps<typeof Ionicons>['name'];
 };
-
-export type MyPhoto = { id: string; uri: string | null };

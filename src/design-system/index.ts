@@ -9,6 +9,7 @@ export { DateField, type DateFieldProps } from './components/date-field';
 export { DictationButton, type DictationButtonProps } from './components/dictation-button';
 export { Divider } from './components/divider';
 export { IconButton, type IconButtonProps } from './components/icon-button';
+export { ListRow, type ListRowProps } from './components/list-row';
 export { LocationLabel, type LocationLabelProps } from './components/location-label';
 export { Notice, type NoticeProps } from './components/notice';
 export { ProgressSteps, type ProgressStepsProps } from './components/progress-steps';

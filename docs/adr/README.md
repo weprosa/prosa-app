@@ -23,6 +23,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0017](0017-onboarding-em-cinco-etapas.md)    | Onboarding em cinco etapas                    | Proposto |
 | [0018](0018-reducao-de-foto-no-app.md)        | Redução de foto no app                        | Proposto |
 | [0019](0019-tempo-real-no-chat.md)            | Tempo real no chat                            | Aceito   |
+| [0020](0020-conexao-http-no-android.md)       | Conexão HTTP no Android                       | Proposto |
 
 ## Como criar um ADR
 

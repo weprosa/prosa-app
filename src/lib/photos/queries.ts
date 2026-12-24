@@ -3,6 +3,7 @@ import {
   useQuery,
   useQueryClient,
   type MutationFunctionContext,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
@@ -51,6 +52,12 @@ export function useReloadExpiredPhotos(): () => void {
   };
 }
 
+/** A resposta pode ter se perdido depois de o servidor mudar as fotos: relê a lista. */
+function reloadAfterFailure(queryClient: QueryClient, generation: number | undefined): void {
+  if (generation !== getPhotoStoreGeneration()) return;
+  void queryClient.invalidateQueries({ queryKey: photosQueryKey });
+}
+
 export function useUploadMyPhoto(): UseMutationResult<ProfilePhoto, Error, PickedPhoto, number> {
   const queryClient = useQueryClient();
   return useMutation({
@@ -65,6 +72,7 @@ export function useUploadMyPhoto(): UseMutationResult<ProfilePhoto, Error, Picke
       await queryClient.cancelQueries({ queryKey: photosQueryKey });
       return generation;
     },
+    onError: (_error, _input, generation) => reloadAfterFailure(queryClient, generation),
     onSuccess: async (photo, _input, generation) => {
       if (generation !== getPhotoStoreGeneration()) return;
       await queryClient.cancelQueries({ queryKey: photosQueryKey });
@@ -96,6 +104,7 @@ export function useDeleteMyPhoto(): UseMutationResult<void, Error, string, numbe
       await queryClient.cancelQueries({ queryKey: photosQueryKey });
       return generation;
     },
+    onError: (_error, _input, generation) => reloadAfterFailure(queryClient, generation),
     onSuccess: async (_result, id, generation) => {
       if (generation !== getPhotoStoreGeneration()) return;
       await queryClient.cancelQueries({ queryKey: photosQueryKey });
