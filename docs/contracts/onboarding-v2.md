@@ -4,7 +4,7 @@
 - Data: 2026-12-10
 - Revisão da auditoria: 2026-12-11 (revisão final no mesmo dia)
 - Base conferida: `prosa-api` em `main`, commit `39d1cb2`
-- Decisão do app: [ADR 0017](../adr/0017-onboarding-em-cinco-etapas.md)
+- Decisão do app: [ADR 0017](../adr/0017-onboarding-em-cinco-etapas.md). **Mudou em 2026-12-30:** exposição de fotos a terceiros (itens 3 e 4), no [ADR 0021](../adr/0021-fotos-de-terceiros-e-revelacao.md); posição do questionário e retomada, no [ADR 0022](../adr/0022-questionario-antes-das-fotos.md). Onde o texto abaixo divergir, valem os ADRs
 
 ## Estado da integração (2026-12-12)
 
@@ -186,8 +186,8 @@ Flag no app: `photos`.
 
 A pessoa escolhe entre:
 
-- **`visible`**, "Mostrar minhas fotos": versão desfocada antes do match e nítida depois do match.
-- **`private`**, "Manter minhas fotos privadas": fotos **ocultas mesmo depois de um match**. Ela poderá compartilhá-las numa conversa (isso é outra entrega).
+- **`visible`**, "Mostrar minhas fotos": nítidas, antes e depois do match (ADR 0021).
+- **`private`**, "Manter minhas fotos privadas": só a versão desfocada pelo servidor, **mesmo depois de um match**, até ela revelá-las para uma conexão no chat (ADR 0021).
 
 `null` significa que a pessoa ainda não escolheu: **nenhuma foto é exposta a terceiros**, inclusive a versão desfocada e mesmo com match. O texto do cartão permanece "Minhas fotos estarão visíveis para quem encontrar meu perfil.". A tela diz que dá para mudar depois em Configurações; a edição precisa ser aceita pelo mesmo PUT.
 

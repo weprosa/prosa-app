@@ -319,7 +319,7 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 - Reutiliza `Photo`, com `expo-image`. Sem URL ou com falha de carga, fundo `surface` e inicial do nome; nome vazio usa `person-outline`. Não cria fotos.
 - `headers`, `cacheKey` e `onError` são repassados ao [`Photo`](#photo): foto protegida por sessão fica só no cache em memória, e `onError` avisa a tela para pedir URLs novas.
 - `blurred` passa `sizes.photoBlur` ao `blurRadius`. `online` acrescenta ponto `colors.online`, de `sizes.onlineIndicator`, com borda branca e posição no canto inferior direito. O estado também aparece no rótulo acessível padrão (`nome, online`).
-- O desfoque no cliente é apresentação: a proteção da imagem anterior ao match depende do servidor, conforme ADR 0016.
+- O desfoque no cliente é apresentação: a proteção da foto privada depende do servidor, conforme ADR 0021.
 
 ### Photo
 
@@ -332,7 +332,7 @@ Retângulo com `contentFit="cover"`, overflow recortado e raio por token. Placeh
 `PhotoSlotProps`: `name: string` obrigatório; `uri?: string | null`, `headers?`, `cacheKey?` e `onPhotoError?` (repassados ao `Photo`; com `cacheKey`, a entrada animada segue a foto e não a URL), `badge?: string`, `busy?: boolean`, `onAdd?: () => void`, `onRemove?: () => void`, `addLabel?: string` (padrão “Adicionar foto”), `removeLabel?: string` (padrão “Remover foto de [nome]”), `disabled?: boolean`, `accessibilityLabel?: string` e `animateIn?: boolean`. Booleanos começam em `false`. `accessibilityLabel` nomeia o espaço preenchido (ex.: “Foto principal”, “Foto 2 de 6”); sem ela, vale o rótulo padrão do `Photo`.
 
 - Espaço de foto do próprio usuário, com largura do contêiner, proporção `sizes.photoSlotRatio` (3:4), mínimo de `sizes.touchTarget` e cantos `radii.card`. A tela define a largura de cada contêiner para compor a grade.
-- Sem `uri` (incluindo `null`), fundo `surface`, contorno `border` e ícone `add` em `textSecondary`; o espaço inteiro aciona `onAdd`. Com `uri`, reutiliza `Photo` nítido, inclusive placeholder do nome em falha de carga. Não use para expor foto de terceiros antes do match.
+- Sem `uri` (incluindo `null`), fundo `surface`, contorno `border` e ícone `add` em `textSecondary`; o espaço inteiro aciona `onAdd`. Com `uri`, reutiliza `Photo` nítido, inclusive placeholder do nome em falha de carga. Não use para foto de terceiros.
 - Com foto e `onRemove`, exibe `close` branco num círculo `scrim` no canto superior direito. O alvo de 48 × 48 mais `hitSlop` de `spacing.xs` mantém o botão acessível sem aumentar o círculo visual de 24.
 - `badge`, quando há foto, aparece no canto inferior esquerdo: pílula `scrim`, texto `badge` em `textOnInverse`, com quebra para texto ampliado. `addLabel` e `removeLabel` da tela valem como estão (ex.: “Remover foto principal”); sem `removeLabel`, o padrão é “Remover foto de [nome]”, mais o selo quando presente.
 - `busy` sobrepõe scrim (com fade) e indicador branco com a legenda “Enviando” em `caption`, comunica “Enviando foto de [nome]” com papel `progressbar` e bloqueia adicionar/remover. `disabled` bloqueia as ações sem reduzir o contraste da foto, dos ícones ou do selo. Sem callback, a ação correspondente não fica disponível. Pressionado: o espaço vazio inteiro (fundo e contorno) encolhe para `motion.pressScale.card` (0.98), ou escurece com reduzir movimento; o círculo de remoção encolhe para `motion.pressScale.icon` (0.9).
@@ -423,7 +423,7 @@ Linha tocável de listas curtas e fixas, como Configurações, agrupada sob um `
 - Não use coral para texto pequeno (`primary`), nem mais de um botão principal por tela.
 - Use sombra e card apenas nos locais documentados das telas principais; não adicione gradiente ou efeito de vidro.
 - Não use `fontWeight`/`fontStyle` com as fontes do app.
-- Antes do match, só apresente foto desfocada conforme ADR 0016; a API deve garantir que a imagem nítida não chegue ao cliente.
+- Foto pública aparece nítida, também antes do match; foto privada, desfocada até a revelação, conforme ADR 0021. A API deve garantir que a imagem nítida não chegue ao cliente sem autorização.
 
 ### IconButton: envio no chat
 

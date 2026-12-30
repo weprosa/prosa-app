@@ -113,19 +113,21 @@ Perfil completo de terceiros (02.06 a 02.08), Ponto de conexão, menu do chat e 
 
 ## 5. Decisões que dependem de você
 
-Nenhuma foi tomada. A recomendação é uma proposta para você aceitar, trocar ou levar a quem responde pelo produto. Os detalhes de cada uma estão na seção 6 da spec indicada.
+As de 5.2 a 5.4 seguem em aberto. A recomendação é uma proposta para você aceitar, trocar ou levar a quem responde pelo produto. Os detalhes de cada uma estão na seção 6 da spec indicada.
 
 ### 5.1 Mudam uma regra já aceita no app
 
-| Nº  | Pergunta                                                           | O conflito                                                                                                             | Recomendação                                                                                                             | Specs      |
-| --- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| G01 | A foto pública aparece nítida antes do match?                      | PRD §2 e §13.1 dizem que sim. O ADR 0016, o `AGENTS.md` e o `PRODUCT.md` dizem que só a versão desfocada pelo servidor | Manter desfocada até a pessoa responsável pelo produto confirmar. Mostrar uma foto nítida não tem volta; o contrário tem | 05, 06, 12 |
-| G02 | Quem tem fotos privadas pode revelar para uma conexão?             | PRD RF-13 e Figma 04.07 a 04.09 pedem. O ADR 0017 (proposto) e o `AGENTS.md` dizem que nada aparece, nem após o match  | Aprovar, com ADR novo que libere só a revelação explícita, por conexão                                                   | 05, 08, 12 |
-| G03 | O questionário grava áudio ou só dita em texto?                    | PRD RF-07 e Figma 05.14 pedem áudio gravado. O ADR 0012 aceitou ditado sem guardar áudio                               | Manter o ditado agora. Áudio depois, com ADR e rota no servidor                                                          | 03         |
-| G04 | O questionário vai para o meio do cadastro, entre as etapas 3 e 4? | PRD RF-06 pede. O ADR 0011 e o contrato do cadastro o deixam no fim                                                    | Seguir o PRD e atualizar o ADR 0011                                                                                      | 02, 03     |
-| G05 | Push entra no MVP?                                                 | PRD RF-25 pede. Os ADRs 0006 e 0019 deixam fora                                                                        | Aprovar com ADR próprio e entregar por último. A central de notificações não espera por isso                             | 09         |
-| G06 | "Online" no chat entra no MVP?                                     | PRD RF-21 e Figma mostram, e o PRD deixa a regra em D09. O ADR 0019 exclui presença                                    | Esconder até D09 ser decidida. Não deduzir presença pela conexão do app                                                  | 07         |
-| G07 | A sessão pode durar mais?                                          | PRD RF-01 pede recuperar a sessão. O token padrão da API dura 60 minutos e, vencido, o app pede novo login (ADR 0008)  | Sessão longa, com renovação no servidor. Confirmar antes o prazo usado em produção                                       | 01, 12     |
+Tudo decidido por você em 2026-12-30. Onde outra parte das specs disser algo diferente, vale esta tabela. Os estados e o placar da seção 6 serão atualizados de uma vez, quando todas as decisões estiverem tomadas.
+
+| Nº  | Pergunta                                                           | Decisão                                                    | O que isso muda                                                                                                                                                                                                                            | Specs                  |
+| --- | ------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| G01 | A foto pública aparece nítida antes do match?                      | **Sim.** Pública aparece nítida. Privada aparece desfocada | Muda a regra central do app ([ADR 0021](../../adr/0021-fotos-de-terceiros-e-revelacao.md)). O desfoque é gerado no servidor. Difere do PRD §2 e da tela 02.02, que mostram a foto privada como fundo escuro, inicial e cadeado, sem imagem | 02, 05, 06, 07, 09, 12 |
+| G02 | Quem tem fotos privadas pode revelar para uma conexão?             | **Sim**, durante a conversa                                | Mesmo ADR 0021. Depende do servidor                                                                                                                                                                                                        | 05, 07, 08, 12         |
+| G03 | O questionário grava áudio ou só dita em texto?                    | **Só dita em texto**                                       | A gravação sai do MVP. PRD RF-07 e telas 05.14a e 05.14b precisam ser ajustados                                                                                                                                                            | 03                     |
+| G04 | O questionário vai para o meio do cadastro, entre as etapas 3 e 4? | **Sim**, como no PRD                                       | Muda a ordem e a retomada do cadastro ([ADR 0022](../../adr/0022-questionario-antes-das-fotos.md))                                                                                                                                         | 02, 03                 |
+| G05 | Push entra no MVP?                                                 | **Sim, como última funcionalidade**                        | Exige dependência nova, Firebase, envio no servidor e, no iOS, conta Apple ([ADR 0023](../../adr/0023-notificacoes-push.md))                                                                                                               | 09                     |
+| G06 | "Online" no chat entra no MVP?                                     | **Não**                                                    | O ADR 0019 continua valendo                                                                                                                                                                                                                | 07                     |
+| G07 | A sessão pode durar mais?                                          | **Sim**, com token de renovação no servidor                | Substitui a decisão de 2026-11-14 (ADR 0008). Hoje a API só renova token ainda válido. Falta definir com o back end por quanto tempo a sessão vale                                                                                         | 01, 12                 |
 
 ### 5.2 Produto e cadastro
 
@@ -172,17 +174,17 @@ Cada número conta critérios de aceite, não telas. Um mesmo teste pode aparece
 | Spec                                                                                         | Pronto  | Ajustar | Falta  | Bloqueado | Decisão | Fora do app | Revisão cruzada |
 | -------------------------------------------------------------------------------------------- | ------- | ------- | ------ | --------- | ------- | ----------- | --------------- |
 | [01 Acesso e recuperação de senha](01-acesso-e-recuperacao.md)                               | 5       | 3       | 7      | 4         | 3       | 0           | Consenso        |
-| [02 Cadastro em etapas (onboarding)](02-cadastro-em-etapas.md)                               | 23      | 5       | 3      | 0         | 5       | 2           | Falta confirmar |
+| [02 Cadastro em etapas (onboarding)](02-cadastro-em-etapas.md)                               | 23      | 5       | 3      | 0         | 5       | 2           | Consenso        |
 | [03 Questionário privado](03-questionario.md)                                                | 13      | 7       | 14     | 4         | 6       | 6           | Consenso        |
 | [04 Meu perfil, Editar perfil e Preferências de descoberta](04-meu-perfil-e-preferencias.md) | 4       | 4       | 8      | 1         | 1       | 1           | Consenso        |
 | [05 Minhas fotos e visibilidade](05-minhas-fotos-e-visibilidade.md)                          | 9       | 10      | 4      | 2         | 3       | 1           | Consenso        |
-| [06 Início e perfil de outra pessoa](06-inicio-e-perfil-de-terceiros.md)                     | 12      | 17      | 6      | 18        | 0       | 14          | Falta confirmar |
+| [06 Início e perfil de outra pessoa](06-inicio-e-perfil-de-terceiros.md)                     | 12      | 17      | 6      | 18        | 0       | 14          | Consenso        |
 | [07 Match, conversas e chat de texto](07-match-conversas-e-chat.md)                          | 20      | 10      | 3      | 10        | 4       | 9           | Consenso        |
 | [08 Foto no chat e revelação das fotos privadas](08-foto-no-chat-e-revelacao.md)             | 6       | 0       | 12     | 18        | 1       | 0           | Consenso        |
 | [09 Notificações](09-notificacoes.md)                                                        | 0       | 0       | 3      | 18        | 6       | 2           | Consenso        |
 | [10 Desfazer match, bloquear e denunciar](10-desfazer-bloquear-denunciar.md)                 | 0       | 0       | 10     | 19        | 0       | 6           | Consenso        |
 | [11 Configurações e conta](11-configuracoes-e-conta.md)                                      | 3       | 8       | 8      | 3         | 3       | 3           | Consenso        |
-| [12 Requisitos transversais](12-requisitos-transversais.md)                                  | 19      | 13      | 19     | 7         | 10      | 8           | Falta confirmar |
+| [12 Requisitos transversais](12-requisitos-transversais.md)                                  | 19      | 13      | 19     | 7         | 10      | 8           | Consenso        |
 | **Total**                                                                                    | **114** | **77**  | **97** | **104**   | **42**  | **52**      |                 |
 
 ### Funcionais
@@ -195,8 +197,8 @@ Cada número conta critérios de aceite, não telas. Um mesmo teste pode aparece
 | RF-04 Excluir conta              | Falta       | Telas 06.07 a 06.09                                                                                                                       | Tudo o que exclui de fato                           | 11     |
 | RF-05 Avisos de conta            | Ajustar     | Botão com texto ao enviar; aviso de conexão com "Tentar de novo"                                                                          | Não                                                 | 11, 12 |
 | RF-06 Cadastro em etapas         | Ajustar     | Interesse com várias escolhas e "Pessoas não binárias"; questionário no meio (G04); botão "Conhecer pessoas"; voltar e retomar sem perder | Concluir sem escolha de visibilidade                | 02     |
-| RF-07 Responder ao questionário  | Ajustar     | Não perder rascunho; "Próxima" na última pergunta                                                                                         | Áudio gravado (G03)                                 | 03     |
-| RF-08 Gerir respostas            | Falta       | Telas 05.11 a 05.15                                                                                                                       | Só o áudio                                          | 03     |
+| RF-07 Responder ao questionário  | Ajustar     | Não perder rascunho; "Próxima" na última pergunta                                                                                         | Não                                                 | 03     |
+| RF-08 Gerir respostas            | Falta       | Telas 05.11 a 05.15                                                                                                                       | Não                                                 | 03     |
 | RF-09 Efeito das respostas       | Ajustar     | Buscar sugestões de novo depois de editar                                                                                                 | Processamento da IA                                 | 03     |
 | RF-10 Fotos opcionais            | Ajustar     | Ajustes na etapa 4; pular a etapa 5 (G09)                                                                                                 | Concluir sem escolha de visibilidade                | 02, 05 |
 | RF-11 Gerir fotos                | Ajustar     | Tela cheia, principal, organizar, confirmar remoção, visibilidade na primeira foto                                                        | Não                                                 | 05     |
@@ -209,11 +211,11 @@ Cada número conta critérios de aceite, não telas. Um mesmo teste pode aparece
 | RF-18 Formar o match             | Fora do app | Nada                                                                                                                                      | Já é do servidor                                    | 07     |
 | RF-19 "Deu prosa!"               | Ajustar     | Foto própria na tela                                                                                                                      | Ponto de conexão                                    | 07, 09 |
 | RF-20 Conversas                  | Ajustar     | Textos e layout; "Novas conexões"                                                                                                         | Não lidas                                           | 07     |
-| RF-21 Chat de texto              | Ajustar     | Idade e cidade no perfil aberto pelo chat; detalhes de layout                                                                             | "Online" (G06)                                      | 07     |
+| RF-21 Chat de texto              | Ajustar     | Idade e cidade no perfil aberto pelo chat; detalhes de layout                                                                             | Não                                                 | 07     |
 | RF-22 Foto no chat               | Falta       | Câmera, prévia, envio, falha, tela cheia                                                                                                  | Envio e entrega de imagem                           | 08     |
 | RF-23 Fotos após o match         | Falta       | Uso das três representações de foto                                                                                                       | Fotos autorizadas                                   | 07, 08 |
 | RF-24 Central de notificações    | Falta       | Sino e telas 07.01 e 07.02                                                                                                                | Histórico e leitura                                 | 09     |
-| RF-25 Push                       | Decisão     | G05                                                                                                                                       | Registro do aparelho e envio                        | 09     |
+| RF-25 Push                       | Falta       | Tudo; é a última entrega                                                                                                                  | Registro do aparelho e envio                        | 09     |
 | RF-26 Editar perfil              | Falta       | Tela única 05.16; aviso de descarte                                                                                                       | Sobre mim                                           | 04     |
 | RF-27 Preferências de descoberta | Falta       | Tela 05.17 em Configurações; atualizar o Início ao salvar                                                                                 | Não                                                 | 04     |
 | RF-28 Desfazer match             | Falta       | Menu do chat e confirmação; limpar a conversa do aparelho                                                                                 | Encerrar o match                                    | 10     |
@@ -255,22 +257,22 @@ Os dois primeiros vêm da leitura do código e não foram reproduzidos em tela. 
 
 Só a lista do que o app precisa. O formato é decisão de quem cuida da API.
 
-| Prioridade | Capacidade                                                           | Requisitos           |
-| ---------- | -------------------------------------------------------------------- | -------------------- |
-| 1          | Desfazer match, bloquear, desbloquear, listar bloqueados e denunciar | RF-28 a RF-30        |
-| 1          | Excluir conta, confirmar identidade e consultar o resultado          | RF-04                |
-| 1          | Lote diário de até 8, com posição e total, e "Passar" gravado        | RF-14 a RF-16, RA-03 |
-| 1          | Perfil público, com fotos ou o estado delas                          | RF-17, RF-12, RF-23  |
-| 1          | Link de redefinir senha que abre o app; encerrar as outras sessões   | RF-02                |
-| 2          | Síntese do Ponto de conexão                                          | RA-04, RF-14, RF-19  |
-| 2          | Imagem no chat, com autorização                                      | RF-22                |
-| 2          | Revelar fotos para uma conexão, com mensagem de sistema              | RF-13                |
-| 2          | Campo "Sobre mim"                                                    | RF-26                |
-| 2          | Concluir o cadastro sem escolha de visibilidade quando não há foto   | RF-06, RF-10         |
-| 2          | Não lidas, histórico de notificações e leitura                       | RF-20, RF-24         |
-| 3          | Login com Apple e verificação de cadastro no iOS                     | RF-01                |
-| 3          | Registro do aparelho e envio de push                                 | RF-25                |
-| 3          | Áudio do questionário, se G03 mudar                                  | RF-07                |
+| Prioridade | Capacidade                                                                                                             | Requisitos           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1          | Desfazer match, bloquear, desbloquear, listar bloqueados e denunciar                                                   | RF-28 a RF-30        |
+| 1          | Excluir conta, confirmar identidade e consultar o resultado                                                            | RF-04                |
+| 1          | Lote diário de até 8, com posição e total, e "Passar" gravado                                                          | RF-14 a RF-16, RA-03 |
+| 1          | Perfil público com as fotos: nítidas se públicas, desfocadas pelo servidor se privadas                                 | RF-17, RF-12, RF-23  |
+| 1          | Token de renovação que funcione depois de o acesso vencer, trocado a cada uso e cancelado ao sair ou redefinir a senha | RF-01, NF-07         |
+| 1          | Link de redefinir senha que abre o app; encerrar as outras sessões                                                     | RF-02                |
+| 2          | Síntese do Ponto de conexão                                                                                            | RA-04, RF-14, RF-19  |
+| 2          | Imagem no chat, com autorização                                                                                        | RF-22                |
+| 2          | Revelar fotos para uma conexão, com mensagem de sistema                                                                | RF-13                |
+| 2          | Campo "Sobre mim"                                                                                                      | RF-26                |
+| 2          | Concluir o cadastro sem escolha de visibilidade quando não há foto                                                     | RF-06, RF-10         |
+| 2          | Não lidas, histórico de notificações e leitura                                                                         | RF-20, RF-24         |
+| 3          | Login com Apple e verificação de cadastro no iOS                                                                       | RF-01                |
+| 3          | Registro do aparelho e envio de push                                                                                   | RF-25                |
 
 Dois avisos para o back end, fora destas specs:
 
@@ -281,15 +283,16 @@ Dois avisos para o back end, fora destas specs:
 
 Cada etapa é um conjunto de entregas das specs. Só começa depois da sua aprovação.
 
-| Etapa                               | O que entra                                                                                                    | Depende de              |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 1. Base segura                      | Sessão e isolamento entre contas (12: E2, E6; 01: E3). Folha inferior, aviso e botão ocupado (10: E1; 11 e 12) | G16 e G18 para o visual |
-| 2. Entrada e cadastro               | Recuperar senha, entrar após criar conta (01). Interesse, ordem do questionário, retomada (02, 03)             | G04, G10, G14           |
-| 3. Perfil e Configurações           | Editar perfil, preferências, gestão de fotos, respostas do questionário, sair (04, 05, 03, 11)                 | G08, G12                |
-| 4. Início e conversas, sem servidor | Estados finais, lote atualizado, perfil pelo chat, "Deu prosa!" (06, 07)                                       | G11, G12                |
-| 5. Segurança                        | Desfazer, bloquear, denunciar, excluir conta (10, 11)                                                          | Servidor, G21           |
-| 6. Perfis e fotos de terceiros      | Abas, Ponto de conexão, fotos, revelação, foto no chat (06, 07, 08)                                            | Servidor, G01, G02, G13 |
-| 7. Notificações                     | Central e depois push (09)                                                                                     | Servidor, G05           |
+| Etapa                               | O que entra                                                                                                    | Depende de                            |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1. Base segura                      | Sessão e isolamento entre contas (12: E2, E6; 01: E3). Folha inferior, aviso e botão ocupado (10: E1; 11 e 12) | G16 e G18 para o visual               |
+| 2. Entrada e cadastro               | Recuperar senha, entrar após criar conta (01). Interesse, ordem do questionário, retomada (02, 03)             | G10, G14                              |
+| 3. Perfil e Configurações           | Editar perfil, preferências, gestão de fotos, respostas do questionário, sair (04, 05, 03, 11)                 | G08, G12                              |
+| 4. Início e conversas, sem servidor | Estados finais, lote atualizado, perfil pelo chat, "Deu prosa!" (06, 07)                                       | G11, G12                              |
+| 5. Segurança                        | Desfazer, bloquear, denunciar, excluir conta (10, 11)                                                          | Servidor, G21                         |
+| 6. Perfis e fotos de terceiros      | Abas, Ponto de conexão, fotos, revelação, foto no chat (06, 07, 08)                                            | Servidor, G13                         |
+| 7. Central de notificações          | Sino e lista (09)                                                                                              | Servidor                              |
+| 8. Push                             | Última entrega do MVP (09: E4)                                                                                 | Servidor, Firebase, conta Apple (G19) |
 
 As etapas 1 a 4 quase não dependem do servidor. Os testes T01 a T10 entram junto de cada etapa, não no fim.
 

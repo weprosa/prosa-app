@@ -1,6 +1,6 @@
 # 0011. Narrativa do onboarding
 
-- Status: Aceito (contrato confirmado no prosa-api main 0b12520, 2026-11-28)
+- Status: Aceito, posição no cadastro e retomada revistas pelo [ADR 0022](0022-questionario-antes-das-fotos.md) (contrato confirmado no prosa-api main 0b12520, 2026-11-28)
 - Data: 2026-11-19
 - Revisado: 2026-11-30
 

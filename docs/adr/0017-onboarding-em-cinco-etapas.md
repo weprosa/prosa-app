@@ -2,7 +2,7 @@
 
 - Status: Proposto (aguarda contrato e implementação do back-end; decisões do produto confirmadas em 2026-12-11)
 - Data: 2026-12-10
-- Revisão da auditoria: 2026-12-11
+- Revisão da auditoria: 2026-12-11. Revisto em 2026-12-30: a parte "Visibilidade" foi substituída pelo [ADR 0021](0021-fotos-de-terceiros-e-revelacao.md); a posição do questionário e a retomada, pelo [ADR 0022](0022-questionario-antes-das-fotos.md)
 
 ## Contexto
 
