@@ -18,7 +18,7 @@ O objetivo atual é um MVP funcional.
 
 ## Positioning
 
-Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e cada pessoa decide se mostra as fotos desde o começo ou só quando se sentir à vontade. "Antes do rosto, a pessoa."
+Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e cada pessoa decide se mostra as fotos desde o começo ou só quando se sentir à vontade. "Antes da “aparência”, a pessoa."
 
 ## Operating Context
 
@@ -46,7 +46,7 @@ Ainda não decidido:
 ## Brand Commitments
 
 - Nome: Prosa. Marca em texto, serifada, na cor coral.
-- Frase: "Antes do rosto, a pessoa."
+- Frase: "Antes da “aparência”, a pessoa." (texto das boas-vindas, confirmado em 2026-12-30)
 - Voz: português do Brasil, direto e caloroso, trata por "você" e fala de si como "a gente".
 - Playfair Display nos títulos, Inter no texto, coral como única cor de destaque, fundo branco. Definidos pelos mockups das três primeiras telas.
 

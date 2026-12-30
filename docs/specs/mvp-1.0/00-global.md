@@ -113,7 +113,7 @@ Perfil completo de terceiros (02.06 a 02.08), Ponto de conexão, menu do chat e 
 
 ## 5. Decisões que dependem de você
 
-As de 5.2 a 5.4 seguem em aberto. A recomendação é uma proposta para você aceitar, trocar ou levar a quem responde pelo produto. Os detalhes de cada uma estão na seção 6 da spec indicada.
+As de 5.2 a 5.4 seguem em aberto, menos as marcadas como decididas ou adiadas. A recomendação é uma proposta para você aceitar, trocar ou levar a quem responde pelo produto. Os detalhes de cada uma estão na seção 6 da spec indicada.
 
 ### 5.1 Mudam uma regra já aceita no app
 
@@ -131,16 +131,16 @@ Tudo decidido por você em 2026-12-30. Onde outra parte das specs disser algo di
 
 ### 5.2 Produto e cadastro
 
-| Nº  | Pergunta                                                   | O conflito                                                                                                                                    | Recomendação                                                                     | Specs      |
-| --- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| G08 | Data de nascimento e endereço completo continuam?          | PRD §4 e Figma pedem só idade e cidade. O ADR 0017 registra que o dono do produto manteve o endereço em 2026-12-11, antes do PRD (2026-12-26) | Manter os dois e corrigir o PRD. O servidor exige os campos                      | 02, 04, 12 |
-| G09 | Sem foto, a etapa de visibilidade é pulada?                | PRD RF-10 pede. O servidor não conclui o cadastro sem a escolha                                                                               | Pedir a mudança ao back end. Não gravar "privadas" sem a pessoa escolher         | 02, 05     |
-| G10 | O que mostrar a quem não confirmou o e-mail?               | O servidor não dá sugestões sem e-mail confirmado, e o app não avisa. O Figma não tem essa tela                                               | Avisar e oferecer reenvio, sem bloquear. Tela e textos a aprovar                 | 01, 06     |
-| G11 | Quem foi passado ou desfeito volta a aparecer?             | PRD D08 em aberto. Hoje quem foi passado volta quando o app reabre, se não tinha demonstrado interesse                                        | Não mostrar de novo, como o PRD sugere. Depende do servidor                      | 06, 10     |
-| G12 | Quando perfil e preferências novos valem no Início?        | PRD D08 em aberto                                                                                                                             | Logo depois de salvar e ao voltar ao app, sem passar do limite do dia            | 03, 04, 06 |
-| G13 | Fotos adicionadas depois de uma revelação entram sozinhas? | PRD D05: galeria dinâmica ou nova confirmação                                                                                                 | Pedir nova confirmação                                                           | 05, 08     |
-| G14 | Qual texto fica nas boas-vindas?                           | O app usa o texto sugerido nos comentários do Figma de 2026-11-13. A imagem e o `PRODUCT.md` têm o anterior                                   | Você escolhe. Depois, alinhar imagem, `PRODUCT.md` e app                         | 01         |
-| G15 | Funções sem rota no servidor aparecem na tela?             | O contrato do app permite sumir ou marcar como pendente                                                                                       | Esconder até funcionar, principalmente bloquear, denunciar, excluir conta e sino | 07 a 11    |
+| Nº  | Pergunta                                                   | O conflito                                                                                             | Recomendação                                                                                                    | Specs      |
+| --- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| G08 | Data de nascimento e endereço completo continuam?          | PRD §4 e Figma pedem só idade e cidade. O servidor exige os campos                                     | **Decidido em 2026-12-30: continuam os dois.** O PRD precisa ser ajustado                                       | 02, 04, 12 |
+| G09 | Sem foto, a etapa de visibilidade é pulada?                | PRD RF-10 pede. O servidor não conclui o cadastro sem a escolha                                        | Pedir a mudança ao back end. Não gravar "privadas" sem a pessoa escolher                                        | 02, 05     |
+| G10 | O que mostrar a quem não confirmou o e-mail?               | O servidor não dá sugestões sem e-mail confirmado, e o app não avisa. O Figma não tem essa tela        | Avisar e oferecer reenvio, sem bloquear. Tela e textos a aprovar                                                | 01, 06     |
+| G11 | Quem foi passado ou desfeito volta a aparecer?             | PRD D08 em aberto. Hoje quem foi passado volta quando o app reabre, se não tinha demonstrado interesse | Não mostrar de novo, como o PRD sugere. Depende do servidor                                                     | 06, 10     |
+| G12 | Quando perfil e preferências novos valem no Início?        | PRD D08 em aberto                                                                                      | Logo depois de salvar e ao voltar ao app, sem passar do limite do dia                                           | 03, 04, 06 |
+| G13 | Fotos adicionadas depois de uma revelação entram sozinhas? | PRD D05: galeria dinâmica ou nova confirmação                                                          | Pedir nova confirmação                                                                                          | 05, 08     |
+| G14 | Qual texto fica nas boas-vindas?                           | O app usa o texto sugerido nos comentários do Figma de 2026-11-13. A imagem tem o anterior             | **Decidido em 2026-12-30: fica o texto atual do app**, "Antes da “aparência”, a pessoa.". Falta ajustar o Figma | 01         |
+| G15 | Funções sem rota no servidor aparecem na tela?             | O contrato do app permite sumir ou marcar como pendente                                                | Esconder até funcionar, principalmente bloquear, denunciar, excluir conta e sino                                | 07 a 11    |
 
 ### 5.3 Visual
 
@@ -152,11 +152,11 @@ Tudo decidido por você em 2026-12-30. Onde outra parte das specs disser algo di
 
 ### 5.4 Operação
 
-| Nº  | Pergunta                                           | O que falta                                                                           | Recomendação                                                           | Specs      |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- |
-| G19 | O MVP sai nos dois sistemas ao mesmo tempo?        | Falta o identificador do iOS, e login com Apple, cadastro e push no iOS dependem dele | Definir a conta Apple já. Sem ela, Android primeiro                    | 01, 09, 12 |
-| G20 | Como medir e testar?                               | Não há ferramenta de métricas nem de testes no app                                    | Eventos pelo próprio back end. Jest e Maestro para os testes T01 a T10 | 12         |
-| G21 | Quem analisa denúncias e define a guarda de dados? | PRD D07 sem responsável. As telas 05.09b e 06.07 prometem as duas coisas              | Nomear antes de publicar essas telas                                   | 10, 11, 12 |
+| Nº  | Pergunta                                           | O que falta                                                                            | Recomendação                                                                                                                                                                                     | Specs      |
+| --- | -------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| G19 | O MVP sai nos dois sistemas ao mesmo tempo?        | O app nunca rodou no iOS. Faltam identificador, login com Apple e Google, e o cadastro | **Decidido em 2026-12-30: sim, iOS e Android juntos.** A lista do que falta está na seção 8                                                                                                      | 01, 09, 12 |
+| G20 | Como medir e testar?                               | Não há ferramenta de métricas nem de testes no app                                     | Eventos pelo próprio back end. Jest e Maestro para os testes T01 a T10                                                                                                                           | 12         |
+| G21 | Quem analisa denúncias e define a guarda de dados? | PRD D07 sem responsável. As telas 05.09b e 06.07 prometem as duas coisas               | **Adiado em 2026-12-30, a discutir.** Precisa ser decidido antes do lançamento: a App Store exige excluir conta, denunciar com resposta em tempo hábil e bloquear (ver "O que falta para o iOS") | 10, 11, 12 |
 
 ### 5.5 Material que falta
 
@@ -264,6 +264,7 @@ Só a lista do que o app precisa. O formato é decisão de quem cuida da API.
 | 1          | Lote diário de até 8, com posição e total, e "Passar" gravado                                                          | RF-14 a RF-16, RA-03 |
 | 1          | Perfil público com as fotos: nítidas se públicas, desfocadas pelo servidor se privadas                                 | RF-17, RF-12, RF-23  |
 | 1          | Token de renovação que funcione depois de o acesso vencer, trocado a cada uso e cancelado ao sair ou redefinir a senha | RF-01, NF-07         |
+| 1          | Entrar com Apple, e cadastro por e-mail no iOS (hoje a verificação reCAPTCHA só aceita Android)                        | RF-01, NF-09         |
 | 1          | Link de redefinir senha que abre o app; encerrar as outras sessões                                                     | RF-02                |
 | 2          | Síntese do Ponto de conexão                                                                                            | RA-04, RF-14, RF-19  |
 | 2          | Imagem no chat, com autorização                                                                                        | RF-22                |
@@ -271,7 +272,6 @@ Só a lista do que o app precisa. O formato é decisão de quem cuida da API.
 | 2          | Campo "Sobre mim"                                                                                                      | RF-26                |
 | 2          | Concluir o cadastro sem escolha de visibilidade quando não há foto                                                     | RF-06, RF-10         |
 | 2          | Não lidas, histórico de notificações e leitura                                                                         | RF-20, RF-24         |
-| 3          | Login com Apple e verificação de cadastro no iOS                                                                       | RF-01                |
 | 3          | Registro do aparelho e envio de push                                                                                   | RF-25                |
 
 Dois avisos para o back end, fora destas specs:
@@ -283,18 +283,33 @@ Dois avisos para o back end, fora destas specs:
 
 Cada etapa é um conjunto de entregas das specs. Só começa depois da sua aprovação.
 
-| Etapa                               | O que entra                                                                                                    | Depende de                            |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1. Base segura                      | Sessão e isolamento entre contas (12: E2, E6; 01: E3). Folha inferior, aviso e botão ocupado (10: E1; 11 e 12) | G16 e G18 para o visual               |
-| 2. Entrada e cadastro               | Recuperar senha, entrar após criar conta (01). Interesse, ordem do questionário, retomada (02, 03)             | G10, G14                              |
-| 3. Perfil e Configurações           | Editar perfil, preferências, gestão de fotos, respostas do questionário, sair (04, 05, 03, 11)                 | G08, G12                              |
-| 4. Início e conversas, sem servidor | Estados finais, lote atualizado, perfil pelo chat, "Deu prosa!" (06, 07)                                       | G11, G12                              |
-| 5. Segurança                        | Desfazer, bloquear, denunciar, excluir conta (10, 11)                                                          | Servidor, G21                         |
-| 6. Perfis e fotos de terceiros      | Abas, Ponto de conexão, fotos, revelação, foto no chat (06, 07, 08)                                            | Servidor, G13                         |
-| 7. Central de notificações          | Sino e lista (09)                                                                                              | Servidor                              |
-| 8. Push                             | Última entrega do MVP (09: E4)                                                                                 | Servidor, Firebase, conta Apple (G19) |
+| Etapa                               | O que entra                                                                                                                                 | Depende de                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1. Base segura e iOS                | Sessão e isolamento entre contas (12: E2, E6; 01: E3). Folha inferior, aviso e botão ocupado (10: E1; 11 e 12). App rodando no iOS (12: E8) | G16 e G18 para o visual. O simulador não precisa da conta Apple |
+| 2. Entrada e cadastro               | Recuperar senha, entrar após criar conta, entrar com Apple e Google no iOS (01). Interesse, ordem do questionário, retomada (02, 03)        | G10; servidor, para Apple e cadastro no iOS                     |
+| 3. Perfil e Configurações           | Editar perfil, preferências, gestão de fotos, respostas do questionário, sair (04, 05, 03, 11)                                              | G12                                                             |
+| 4. Início e conversas, sem servidor | Estados finais, lote atualizado, perfil pelo chat, "Deu prosa!" (06, 07)                                                                    | G11, G12                                                        |
+| 5. Segurança                        | Desfazer, bloquear, denunciar, excluir conta (10, 11)                                                                                       | Servidor, G21                                                   |
+| 6. Perfis e fotos de terceiros      | Abas, Ponto de conexão, fotos, revelação, foto no chat (06, 07, 08)                                                                         | Servidor, G13                                                   |
+| 7. Central de notificações          | Sino e lista (09)                                                                                                                           | Servidor                                                        |
+| 8. Push                             | Última entrega do MVP (09: E4)                                                                                                              | Servidor, Firebase, conta Apple (G19)                           |
 
-As etapas 1 a 4 quase não dependem do servidor. Os testes T01 a T10 entram junto de cada etapa, não no fim.
+As etapas 1 a 4 dependem pouco do servidor, menos o login com Apple e o cadastro no iOS. Os testes T01 a T10 entram junto de cada etapa, não no fim. Cada entrega é conferida no Android e no iOS.
+
+### O que falta para o iOS
+
+| Item                                            | Quem                                 | Situação                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conta paga de desenvolvedor da Apple            | Dono do projeto                      | A confirmar. Sem ela não há publicação, login com Apple nem push                                                                                                                                                                                        |
+| Identificador do app (`bundleIdentifier`)       | App                                  | Não definido (`app.config.ts:48`). A proposta é usar o mesmo do Android, `com.weprosa.app`                                                                                                                                                              |
+| Entrar com Apple                                | App e servidor                       | O botão não faz nada, e não há rota no servidor. Como o app oferece Google, a Apple exige outra opção de login equivalente e com mais privacidade ([regra 4.8](https://developer.apple.com/app-store/review/guidelines/)). Entrar com Apple cumpre isso |
+| Excluir conta, denunciar e bloquear             | App, servidor e um responsável (G21) | Não existem. São exigidos para publicar ([regras 1.2 e 5.1.1](https://developer.apple.com/app-store/review/guidelines/), lidas em 2026-12-30)                                                                                                           |
+| Filtro de conteúdo ofensivo e contato publicado | A definir                            | A regra 1.2 também pede os dois. Não estão no PRD nem no Figma                                                                                                                                                                                          |
+| Entrar com Google                               | App                                  | Falta o client ID do iOS ([ADR 0010](../../adr/0010-login-com-google.md))                                                                                                                                                                               |
+| Cadastro por e-mail                             | Servidor                             | O servidor só valida a chave Android do reCAPTCHA ([ADR 0015](../../adr/0015-recaptcha-no-cadastro.md))                                                                                                                                                 |
+| Conferir todas as telas                         | App                                  | Nenhuma foi vista no iOS. No Mac de desenvolvimento, falta aceitar a licença do Xcode                                                                                                                                                                   |
+| Push                                            | App e servidor                       | Última entrega ([ADR 0023](../../adr/0023-notificacoes-push.md))                                                                                                                                                                                        |
+| Termos e Privacidade definitivos                | Dono do projeto                      | Provisórios, fora deste trabalho. Necessários antes de publicar                                                                                                                                                                                         |
 
 ## 9. O que não foi verificado
 

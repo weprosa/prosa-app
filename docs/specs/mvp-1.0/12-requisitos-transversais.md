@@ -174,6 +174,7 @@ Componentes de botão e aviso também servem as specs 01 e 11. São feitos uma v
 
 ### E8. Preparar iOS e builds de distribuição
 
+- Decidido em 2026-12-30 (G19): iOS e Android são lançados juntos. A base do iOS vem no começo, para cada entrega ser conferida nos dois sistemas.
 - Comportamento: definir `bundleIdentifier`, login Google no iOS, chaves de `preview` e `production` e a lista de versões de Android e iOS. Depende da conta Apple, das chaves e de o servidor aceitar reCAPTCHA no iOS. Login Apple: spec 01. Arquivos: `app.config.ts`, `eas.json`, `docs/`.
 - Aceite: o build iOS instala e abre; o cadastro por e-mail funciona no APK de produção; a matriz tem aparelho e resultado, com teclado, áreas seguras e fonte grande.
 
@@ -207,7 +208,7 @@ Componentes de botão e aviso também servem as specs 01 e 11. São feitos uma v
 | Métricas                   | PRD §15 pede; não há ferramenta nem consentimento (D07)                                                                                                   | Só servidor: não mede visualização nem abandono local. Serviço externo: dado vai para terceiro       | Eventos pelo próprio back end                                                                                                                  |
 | Ferramenta de testes       | PRD §14 e §16 contra `package.json:52-62` sem testes (dependência nova)                                                                                   | Com ferramenta: custo no CI. Sem: T01 a T10 só manuais                                               | Jest para unidade e Maestro para fluxo, com ADR                                                                                                |
 | Metas e aparelhos (D06)    | PRD §14 contra `docs/adr/0007-performance.md:48` (sem número)                                                                                             | Sem meta não há como dizer "pronto"                                                                  | Fixar depois de medir o release                                                                                                                |
-| Dados e moderação (D07)    | PRD §12 e §16                                                                                                                                             | Sem responsável não se cumpre a condição do piloto                                                   | Nomear o responsável antes do piloto                                                                                                           |
+| Dados e moderação (D07)    | PRD §12 e §16                                                                                                                                             | Sem responsável não se cumpre a condição do piloto                                                   | **Adiado em 2026-12-30 (G21).** Nomear o responsável antes do piloto                                                                           |
 
 ## 7. Fora desta spec
 

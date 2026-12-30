@@ -2,7 +2,7 @@
 
 App iOS e Android do **Prosa**, um app para conhecer pessoas em que a afinidade vem antes da foto.
 
-> Antes do rosto, a pessoa.
+> Antes da “aparência”, a pessoa.
 
 ## O que é o Prosa
 
