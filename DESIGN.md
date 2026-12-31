@@ -89,6 +89,7 @@ A escala de fonte do sistema é respeitada até 1.4x (`MAX_FONT_SCALE`). Compone
 - Campos lado a lado: largura de referência de 140 (`sizes.fieldMinWidth`) em `flexBasis` a 1x, multiplicada pela escala de fonte até `MAX_FONT_SCALE`, com `flexGrow` para dividir o espaço e `flexWrap` na linha para empilhar quando não couberem. Nascimento e Cidade cabem juntos em 393 pt com a fonte padrão e empilham com fontes grandes.
 - Ditado: botão de 72 (`sizes.dictationButton`), ícone de 28 (`sizes.dictationIcon`), halo de 80 (`sizes.dictationHalo`) e área reservada de 112 (`sizes.dictationControl`) para acomodar sua expansão sem deslocar o conteúdo.
 - Barra de etapas: trechos de 4 de altura (`sizes.progressSegment`).
+- Cabeçalhos de confirmação: círculo decorativo de 64 (`sizes.statusHeaderCircle`).
 - Sliders: trilho de 4 (`sizes.sliderTrack`) e polegar de 24 (`sizes.sliderThumb`) dentro de um alvo de 48 (`sizes.touchTarget`). O calendário usa ícone de 20 (`sizes.fieldIcon`).
 - Itens de um mesmo grupo ficam a 8–16; grupos diferentes, a 24–32.
 - `sizes.cardPhotoRatio` (1.27): proporção da foto no card de sugestão.
@@ -148,7 +149,7 @@ Onde cada animação acontece (pressionar entra em `instant` e solta em `fast`, 
 - **ProgressSteps:** o trecho da etapa atual entra com `scaleX` de 0 a 1 (`Keyframe` do Reanimated), origem à esquerda, em `slow`, `emphasized`, ao montar e quando um trecho passa a ficar cheio.
 - **Transição entre etapas do onboarding:** empurrão lateral nativo da pilha, registrado no layout raiz (`features/onboarding/components/step-transition.ts`): iOS `simple_push` em `fast`, Android `ios_from_right` (200 ms do sistema). `replace` também empurra (é avanço). Com reduzir movimento, `fade`. O conteúdo da etapa não anima por cima do empurrão. Opção de transição dentro da tela (`<Stack.Screen options>`) chega tarde para a entrada; configure na pilha.
 - **TextField e DateField:** foco (ou seletor aberto) faz o contorno `borderFocused` aparecer em `fast`. Com erro, vale o contorno `danger`, sem animação.
-- **TextField, SelectField, DateField e ChipGroup:** a mensagem de erro entra por opacidade em `base`. O espaço dela ainda abre na hora.
+- **FieldError (TextField, TextArea, SelectField, DateField e ChipGroup):** ícone e mensagem de erro entram por opacidade em `base`, via `Appear`. O espaço ainda abre na hora; sem saída animada.
 
 ## Elevation & Depth
 
@@ -186,10 +187,10 @@ Moldura de toda tela: fundo, safe area, margem lateral, largura máxima. `scroll
 
 - `primary`: fundo coral, texto branco em negrito. Uma por tela.
 - `secondary`: fundo branco, contorno, texto escuro. Para alternativas (login social).
-- Estados: pressionado (tom mais escuro / cinza claro), `disabled` (fundo e contorno `disabledBackground`, texto e ícone `textDisabled`, sem reduzir opacidade, sombra ou feedback de pressão), `loading` (indicador no lugar do texto, bloqueia toque). Se `disabled` e `loading` forem usados juntos, o indicador também usa `textDisabled`.
+- Estados: pressionado (tom mais escuro / cinza claro), `disabled` (fundo e contorno `disabledBackground`, texto e ícone `textDisabled`, sem reduzir opacidade, sombra ou feedback de pressão), `loading` (indicador no lugar do texto por padrão, bloqueia toque e mantém as cores habilitadas). Se `disabled` e `loading` forem usados juntos, o indicador também usa `textDisabled`.
 - Movimento: pressionar escala para `motion.pressScale.control` (0.97); a troca entre `disabled` e habilitado faz fade entre fundo e conteúdo em `motion.fast`. O botão fica dentro de um invólucro animado; a largura e o layout continuam os mesmos.
 
-`ButtonProps` mantém `label: string`, `variant?: 'primary' | 'secondary'`, `loading?: boolean` e props de Pressable exceto `children`/`style`. Novas props: `icon?: ComponentProps<typeof Ionicons>['name']`, à esquerda com `sizes.fieldIcon` e `spacing.xs`; `size?: 'md' | 'sm'`, padrão `md`. `md` preserva altura mínima 56 e recuo horizontal `spacing.lg`; `sm` usa alvo mínimo 48 e recuo `spacing.md`. Loading substitui ícone e texto por indicador; nenhum padrão anterior muda.
+`ButtonProps` mantém `label: string`, `variant?: 'primary' | 'secondary'`, `loading?: boolean` e props de Pressable exceto `children`/`style`. Novas props: `icon?: ComponentProps<typeof Ionicons>['name']`, à esquerda com `sizes.fieldIcon` e `spacing.xs`; `size?: 'md' | 'sm'`, padrão `md`. `md` preserva altura mínima 56 e recuo horizontal `spacing.lg`; `sm` usa alvo mínimo 48 e recuo `spacing.md`. `loadingLabel?: string` acrescenta texto ao lado do indicador durante `loading`, com a mesma variante e cor do rótulo. Sem a prop, loading continua mostrando só o indicador. O rótulo acessível muda para o texto de envio; Android usa live region educada e iOS recebe anúncio explícito. Mantém largura total, estados `busy`/`disabled` e bloqueio de toque. Nenhum padrão anterior muda.
 
 `IconButtonProps`: `icon` (nome Ionicons), `accessibilityLabel: string` obrigatório e props de Pressable exceto `children`/`style`. Novas props: `variant?: 'plain' | 'surface'` (padrão `plain`, aparência anterior) e `badge?: number`. `surface` usa círculo `colors.surface`; pressionado usa `backgroundPressed`. Ícone `sizes.icon` em alvo `sizes.touchTarget`. O contador fica no canto superior direito, com o rótulo acessível incluindo a contagem; zero, negativo ou não finito não aparece.
 
@@ -209,13 +210,21 @@ Controle circular de ditado, independente da gravação. Props: `listening`, `bu
 
 - `variant?: 'default' | 'pill'` (padrão `default`) e `hideLabel?: boolean` (padrão `false`) são opcionais. No composer use `<TextField label="Mensagem" placeholder="Mensagem..." variant="pill" hideLabel multiline />`: fundo `colors.surface`, placeholder em `colors.textSecondary` (contraste acima de 4.5:1), raio `radii.pill`, sem borda mesmo em foco e suporte às props de várias linhas do TextInput. Com `multiline`, cresce automaticamente até `sizes.composerMaxLines` (5) linhas de `typography.body.lineHeight`, respeitando a escala de fonte até `MAX_FONT_SCALE`, mais os recuos verticais `spacing.sm`. Depois disso, o texto rola internamente. Usa `radii.card` quando o conteúdo passa de uma linha e volta a `radii.pill` ao reduzir para uma linha; nenhuma prop adicional é necessária. `label` continua obrigatório e é o `accessibilityLabel` quando o rótulo visual está oculto; erros continuam visíveis abaixo. O restante dos formulários preserva a aparência atual.
 
-- Estados: padrão (contorno cinza), foco (contorno escuro, com fade em `motion.fast`), erro (contorno e mensagem em `danger` logo abaixo; a mensagem entra por fade).
+- Estados: padrão (contorno cinza), foco (contorno escuro, com fade em `motion.fast`), erro (contorno, ícone e mensagem em `danger` logo abaixo, usando `FieldError`).
 - Mensagem de erro diz o problema e o que fazer: "Use pelo menos 8 caracteres."
-- Validação acontece ao enviar. Preencha sempre `autoComplete`, `textContentType`, `keyboardType` e `returnKeyType`, e encadeie o foco para o campo seguinte.
+- Validação acontece ao enviar por padrão; na recuperação de senha, ao sair do campo inválido, sem erro para vazio e com remoção imediata ao corrigir. Preencha sempre `autoComplete`, `textContentType`, `keyboardType` e `returnKeyType`, e encadeie o foco para o campo seguinte.
 - `iconAction` opcional torna o `icon` à esquerda tocável: recebe `onPress`, `accessibilityLabel` obrigatório, `disabled` e `busy`. Tem alvo de `sizes.touchTarget` (48), fundo `backgroundPressed` ao pressionar e indicador de atividade em `busy`, que também bloqueia novos toques. Sem `iconAction`, o ícone permanece decorativo e o comportamento anterior é preservado.
 - `action` opcional adiciona um botão independente de `icon`/`iconAction`, fora da caixa, à direita: recebe `icon` (nome Ionicons), `accessibilityLabel` obrigatório, `onPress`, `disabled` e `busy`. Campo e botão ficam em linha com `spacing.xs` entre eles; o rótulo fica acima e o erro abaixo do conjunto. Sem `action`, a renderização anterior é preservada.
 - `trailingIcon?: ComponentProps<typeof Ionicons>['name']` acrescenta ícone decorativo à direita, com `sizes.fieldIcon` e recuo para não sobrepor o texto. Usado pelo DateField na web; o controle de senha tem precedência quando `secureTextEntry` está ativo. Sem a prop, a aparência é preservada.
 - O botão de `action` é quadrado de lado `sizes.field` (52), com altura mínima `sizes.touchTarget`, contorno `border`, cantos `radii.field` e fundo `background`, como o campo. Ícone de `sizes.fieldIcon` em `text`; pressionado usa `backgroundPressed`. `disabled` aplica opacidade de 45% e bloqueia toques; `busy` substitui o ícone por indicador em `primary` e também bloqueia toques. Expõe papel acessível `button`, rótulo da prop e estados `disabled` e `busy`.
+
+### FieldError
+
+Componente interno, sem exportação no índice: `FieldError({ message: string })`. É o único padrão de mensagem de erro para `TextField`, `TextArea`, `SelectField`, `DateField` e `ChipGroup`. Ícone decorativo `alert-circle` (`sizes.iconSmall`) e mensagem `bodySmall` em `danger`, separados por `spacing.xxs`; mensagem ocupa o espaço restante e quebra linha. Entra com `Appear` e usa `accessibilityLiveRegion="polite"`. Os campos preservam seus contornos de erro e dicas acessíveis.
+
+### StatusHeader
+
+`StatusHeaderProps`: `icon` (Ionicons), `title` e `message`. Círculo de `sizes.statusHeaderCircle` (64), fundo `primarySoft`, raio `pill` e ícone decorativo `sizes.icon` em `primary`. Título `headline` com papel acessível `header`; mensagem `body` em `textSecondary`, ambos centralizados. Círculo e bloco de texto separados por `spacing.lg`; título e mensagem por `spacing.md`. Sem variantes adicionais; o conteúdo pode crescer com a fonte.
 
 ### TextLink
 
@@ -309,6 +318,7 @@ Botão de texto sem sublinhado. Props: `label: string`, `tone?: 'default' | 'mut
 
 - `default`: texto `label` em `text`.
 - `muted`: texto `bodySmall` em `textSecondary`, para ações discretas.
+- `disabled`: bloqueia toque, usa `textDisabled` no texto e ícone, sem feedback de pressão. Expõe `accessibilityState.disabled`, preservando os demais estados informados pelo consumidor. Tem precedência sobre `tone`/`color`; habilitado mantém a aparência anterior.
 - Conteúdo centralizado, altura mínima `sizes.touchTarget` (48), margem interna horizontal e `hitSlop` de `spacing.xs`. Ao pressionar, opacidade de 0.6. Leitor de tela recebe o papel `button`.
 
 ### Avatar
@@ -377,7 +387,7 @@ Fundo coral escuro `link` (contraste acima de 4.5:1), raio pílula e texto `badg
 
 ### Tag
 
-`TagProps`: `label: string` e `icon: ComponentProps<typeof Ionicons>['name']`. Metadado sem interação: pílula em `surface`, ícone decorativo `sizes.iconSmall` em `link`, texto `bodySmall`, recuos `spacing.sm/xs` e gap `spacing.xs`. Rótulos podem quebrar para preservar texto ampliado. Não tem alvo de toque porque não é um controle.
+`TagProps`: `label: string` e `icon: ComponentProps<typeof Ionicons>['name']`. Metadado sem interação: pílula em `surface`, ícone decorativo `sizes.iconSmall` em `link`, texto `bodySmall`, recuos `spacing.sm/xs` e gap `spacing.xs`. `tone?: 'default' | 'neutral'` preserva o padrão; `neutral` usa ícone em `textSecondary` e texto `label`, para o e-mail na confirmação de recuperação. Rótulos podem quebrar, inclusive e-mails longos, para preservar texto ampliado. Não tem alvo de toque porque não é um controle.
 
 ### TagList
 
