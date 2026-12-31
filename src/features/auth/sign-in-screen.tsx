@@ -62,9 +62,6 @@ export function SignInScreen() {
     mutation.mutate({ email: email.trim(), password });
   };
 
-  // TODO: tela de recuperação de senha ainda não existe.
-  const recoverPassword = () => {};
-
   return (
     <Screen scroll>
       <AuthHeader title="Entrar" subtitle="Que bom te ver de novo." />
@@ -106,7 +103,7 @@ export function SignInScreen() {
           label="Esqueci minha senha"
           variant="label"
           underline={false}
-          onPress={recoverPassword}
+          onPress={() => router.push('/forgot-password')}
         />
       </View>
 

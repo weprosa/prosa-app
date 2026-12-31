@@ -5,13 +5,23 @@ import { StyleSheet, View } from 'react-native';
 import { colors, radii, sizes, spacing } from '../tokens';
 import { Text } from './text';
 
-export type TagProps = { label: string; icon: ComponentProps<typeof Ionicons>['name'] };
+export type TagProps = {
+  label: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  tone?: 'default' | 'neutral';
+};
 
-export function Tag({ label, icon }: TagProps) {
+export function Tag({ label, icon, tone = 'default' }: TagProps) {
+  const neutral = tone === 'neutral';
   return (
     <View style={styles.base}>
-      <Ionicons name={icon} size={sizes.iconSmall} color={colors.link} accessible={false} />
-      <Text variant="bodySmall" style={styles.label}>
+      <Ionicons
+        name={icon}
+        size={sizes.iconSmall}
+        color={neutral ? colors.textSecondary : colors.link}
+        accessible={false}
+      />
+      <Text variant={neutral ? 'label' : 'bodySmall'} style={styles.label}>
         {label}
       </Text>
     </View>

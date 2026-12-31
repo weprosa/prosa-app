@@ -4,6 +4,7 @@
 - Data: 2026-11-09
 - Revisão da auditoria: 2026-12-11 (`prosa-api` main `39d1cb2`)
 - Revisão de localização: 2026-12-21 (`prosa-api` main `881afdc`)
+- Revisão de solicitação de recuperação: 2026-12-30 (conferência estática da API local; entrega do e-mail não verificada)
 
 ## Contexto
 
@@ -37,7 +38,9 @@ Já vale para o app:
 - O 422 responde `{ message: "Dados inválidos.", code: "validation_error", errors }`, com mensagens por campo. Login inválido é 401 `invalid_credentials`. Fontes: `bootstrap/app.php`, `app/Support/ApiErrorResponse.php` e `AuthController.php`.
 - JWT tem **60 minutos como padrão configurável**, via `JWT_TTL` em `config/jwt.php`. `JwtAuthenticationService::tokenPayload` calcula `expires_in` a partir dessa configuração. O app usa o prazo devolvido; não pressupõe 60 minutos em produção.
 - O app guarda token e validade no SecureStore e usa `POST /v1/auth/refresh` quando faltam menos de 5 min ou uma vez após um 401, com uma renovação por vez. Token já expirado não é renovado pelo app: a pessoa entra de novo (comportamento atual). **Decisão de 2026-12-30, ainda não implementada:** sessão longa, com token de renovação; ver "Proposto, sem rota no back-end". Ao abrir, confere sessão válida com `GET /v1/auth/user`. **Ambas as rotas já são usadas**, em `src/lib/api/client.ts` e `src/features/auth/session-gate.tsx`, e estão implementadas em `routes/api.php` e `AuthController.php`.
-- `POST /v1/auth/logout` também existe em `routes/api.php` e já é usado por `src/features/profile/my-profile-service.ts`. Verificação de e-mail e redefinição de senha existem nas rotas, mas ainda não são usadas pelo app.
+- `POST /v1/auth/logout` também existe em `routes/api.php` e já é usado por `src/features/profile/my-profile-service.ts`. Verificação de e-mail e conclusão da redefinição de senha existem nas rotas, mas ainda não são usadas pelo app. A solicitação de recuperação já é usada, conforme abaixo.
+- `POST /v1/auth/forgot-password`, sem autenticação, recebe `{ email: string }` e responde 200 `{ message: string }`, com confirmação genérica para não revelar a existência da conta. O app já usa a rota em `src/features/auth/auth-service.ts`, nas telas 06.01/06.02. Validação de e-mail: obrigatório, string, `email:filter`, máximo de 255 caracteres; 422 segue o envelope de erros por campo acima. Fontes: `routes/api.php:36`, `app/Http/Controllers/Api/V1/PasswordResetController.php:19` e `app/Http/Requests/Auth/ForgotPasswordRequest.php`.
+- Solicitar e redefinir compartilham limite de 3 chamadas por minuto por e-mail + IP (`app/Providers/AppServiceProvider.php`, limitador `password-reset`), com 429: “Muitas tentativas. Tente novamente mais tarde.”. O intervalo interno é 60 segundos (`config/auth.php:105`); o controlador ignora o resultado do envio e responde genericamente mesmo quando um pedido antecipado é ignorado. Decisão do dono em 2026-12-30: o app usa 60 segundos, não os 0:45 ilustrados no Figma. Guarda em memória o instante de liberação por e-mail normalizado, sem reiniciar ao navegar e recalculando ao voltar do segundo plano. Isso não persiste após encerrar o processo. Resposta aceita não comprova entrega do e-mail; configuração e entrega reais não foram verificadas.
 - Login com Google ligado (ver [ADR 0010](0010-login-com-google.md)); Apple ainda sem ação.
 
 ### Capacidade implementada hoje: onboarding

@@ -2,6 +2,7 @@ import { useState, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, MAX_FONT_SCALE, radii, sizes, spacing, typography } from '../tokens';
+import { FieldError } from './field-error';
 import { Text } from './text';
 import type { TextFieldRef } from './text-field';
 
@@ -58,9 +59,7 @@ export function TextArea({
         ]}
       />
       {error ? (
-        <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <FieldError message={error} />
       ) : hint ? (
         <Text variant="bodySmall" color="textSecondary">
           {hint}

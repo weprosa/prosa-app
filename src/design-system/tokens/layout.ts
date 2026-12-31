@@ -29,6 +29,8 @@ export const borderWidths = {
 } as const;
 
 export const sizes = {
+  /** Círculo decorativo dos cabeçalhos de confirmação. */
+  statusHeaderCircle: 64,
   cardPhotoRatio: 1.27,
   /** Retrato dos espaços de fotos do próprio usuário (3:4). */
   photoSlotRatio: 3 / 4,

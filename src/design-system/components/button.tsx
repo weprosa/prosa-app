@@ -1,6 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { useEffect, type ComponentProps } from 'react';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  type PressableProps,
+} from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { borderWidths, colors, motion, radii, sizes, spacing } from '../tokens';
@@ -12,6 +19,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   /** `primary`: a ação principal da tela (uma por tela). `secondary`: alternativas. */
   variant?: 'primary' | 'secondary';
   loading?: boolean;
+  /** Texto visível e anunciado ao lado do indicador durante o envio. */
+  loadingLabel?: string;
   icon?: ComponentProps<typeof Ionicons>['name'];
   size?: 'md' | 'sm';
 };
@@ -20,11 +29,13 @@ export function Button({
   label,
   variant = 'primary',
   loading = false,
+  loadingLabel,
   icon,
   size = 'md',
   disabled = false,
   onPressIn,
   onPressOut,
+  accessibilityLabel,
   ...rest
 }: ButtonProps) {
   const inactive = !!disabled || loading;
@@ -40,8 +51,30 @@ export function Button({
   const enabledStyle = useAnimatedStyle(() => ({ opacity: enabled.get() }));
   const disabledStyle = useAnimatedStyle(() => ({ opacity: 1 - enabled.get() }));
 
+  useEffect(() => {
+    // Android usa a live region; iOS precisa do anúncio explícito.
+    if (loading && loadingLabel && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(loadingLabel);
+    }
+  }, [loading, loadingLabel]);
+
   function content(color: 'textOnPrimary' | 'text' | 'textDisabled') {
-    if (loading) return <ActivityIndicator color={colors[color]} />;
+    if (loading) {
+      return (
+        <>
+          <ActivityIndicator color={colors[color]} />
+          {loadingLabel ? (
+            <Text
+              variant={isPrimary ? 'button' : 'buttonSecondary'}
+              color={color}
+              numberOfLines={1}
+            >
+              {loadingLabel}
+            </Text>
+          ) : null}
+        </>
+      );
+    }
     return (
       <>
         {icon ? (
@@ -58,7 +91,8 @@ export function Button({
     <Animated.View style={press.style}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={loading && loadingLabel ? loadingLabel : (accessibilityLabel ?? label)}
+        accessibilityLiveRegion={loadingLabel ? 'polite' : undefined}
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPressIn={(event) => {

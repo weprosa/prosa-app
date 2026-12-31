@@ -95,14 +95,14 @@ Depende do servidor: passar, lote diário, fotos de outras pessoas e parte das m
 
 ## 3. Telas: Figma contra app
 
-| Padrão           | No Figma                                                          | No app hoje                                                                                                       | Ação                |
-| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Botão carregando | 06.11a: indicador e "Enviando..."                                 | Só o indicador (`src/design-system/components/button.tsx:44`; captura `02-interesse-enviado`)                     | E4                  |
-| Aviso            | 02.09a, 05.06c e 06.11b: escuro, embaixo                          | Claro, no topo, sem ação (`src/design-system/components/toast.tsx:45-49,66`)                                      | Decisão "Aviso"; E2 |
-| Folha inferior   | 06.11c: título, texto, campo com erro, dois botões                | `Alert` nativo (capturas `06-sair-alerta`, `01-04-escolha-origem`)                                                | E3                  |
-| Erro de campo    | 06.11c: contorno, ícone e mensagem vermelhos                      | Contorno e mensagem, sem ícone (`src/design-system/components/text-field.tsx:223-228`; captura `00-entrar-erros`) | E5                  |
-| Vazio            | Nenhuma imagem desta lista                                        | Montado tela a tela (capturas `02-fim-do-lote`, `04-busca-vazia`)                                                 | E1                  |
-| Sem conexão      | 06.11b: "Sem conexão. Verifique sua internet." e "Tentar de novo" | Não existe                                                                                                        | E2                  |
+| Padrão           | No Figma                                                          | No app hoje                                                                                                                                                                     | Ação                                                        |
+| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Botão carregando | 06.11a: indicador e "Enviando..."                                 | `Button` implementado com `loadingLabel` visível e anunciado (`src/design-system/components/button.tsx`); usos sem a prop preservados                                           | E4: `ActionButton` pendente; validar em aparelho            |
+| Aviso            | 02.09a, 05.06c e 06.11b: escuro, embaixo                          | Claro, no topo, sem ação (`src/design-system/components/toast.tsx:45-49,66`)                                                                                                    | Decisão "Aviso"; E2                                         |
+| Folha inferior   | 06.11c: título, texto, campo com erro, dois botões                | `Alert` nativo (capturas `06-sair-alerta`, `01-04-escolha-origem`)                                                                                                              | E3                                                          |
+| Erro de campo    | 06.11c: contorno, ícone e mensagem vermelhos                      | Ícone e mensagem via `FieldError` em TextField, TextArea, SelectField, DateField e ChipGroup (`src/design-system/components/field-error.tsx`); contornos existentes preservados | E5: código implementado; validar leitor de tela no aparelho |
+| Vazio            | Nenhuma imagem desta lista                                        | Montado tela a tela (capturas `02-fim-do-lote`, `04-busca-vazia`)                                                                                                               | E1                                                          |
+| Sem conexão      | 06.11b: "Sem conexão. Verifique sua internet." e "Tentar de novo" | Não existe                                                                                                                                                                      | E2                                                          |
 
 | Tela do Figma                                 | No app hoje                                                               | Diferença concreta                                                                                                       | Ação                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
@@ -111,7 +111,7 @@ Depende do servidor: passar, lote diário, fotos de outras pessoas e parte das m
 | 04.05a Chat, foto visível                     | Captura `04-chat-resposta`                                                | Figma: "Online", menu, câmera e marca de leitura, que o app não tem. Balão enviado `#E63946` no Figma e `#C2363C` no app | Specs 07, 08 e 10; contraste em E5      |
 | 04.05b Chat, fotos privadas                   | Mesma tela                                                                | Não há avatar escuro com cadeado                                                                                         | Spec 05                                 |
 | 05.01 Meu perfil, Informações                 | Captura `05-meu-perfil-info`                                              | Figma tem o texto de "Sobre mim" e "Editar"; o app mostra "Em breve..."                                                  | Spec 04                                 |
-| 06.11a Operação em andamento                  | Botão com indicador                                                       | Falta o texto "Enviando..."                                                                                              | E4; recuperação na spec 01              |
+| 06.11a Operação em andamento                  | `Button` com indicador e `loadingLabel="Enviando..."` na recuperação      | Implementado no código; `ActionButton` continua pendente. Leitor de tela em aparelho não verificado                      | E4 parcial; recuperação na spec 01      |
 | 06.11b Erro de conexão                        | Aviso ou texto próprio de cada tela                                       | Texto, posição, cor e ação diferentes                                                                                    | E2; nova senha na spec 01               |
 | 06.11c Falha de autenticação                  | Não há essa folha                                                         | "Senha incorreta. Tente de novo.", "Excluir definitivamente", "Cancelar"                                                 | E3, E5; fluxo na spec 11                |
 | 07.07a Foto sendo enviada                     | Não há envio de foto                                                      | Indicador sobre a foto e "Enviando..." com relógio                                                                       | Spec 08                                 |
@@ -148,10 +148,14 @@ Componentes de botão e aviso também servem as specs 01 e 11. São feitos uma v
 
 ### E4. Botão carregando com texto
 
+- Estado em 2026-12-30: implementado apenas em `Button` (`loadingLabel` opcional), usado na solicitação de recuperação. Sem a prop, comportamento anterior preservado. `ActionButton` continua pendente; texto anunciado e largura em aparelho ainda precisam de verificação.
+
 - Comportamento: `Button` e `ActionButton` aceitam um texto ao lado do indicador, como "Enviando...". Sem a opção, nada muda. Arquivos: `src/design-system/components/button.tsx`, `src/design-system/components/action-button.tsx`, `DESIGN.md`.
 - Aceite: texto visível e anunciado; o botão não aceita segundo toque; a largura não muda.
 
 ### E5. Acessibilidade
+
+- Erro de campo com ícone: implementado no código em `FieldError`, compartilhado por TextField, TextArea, SelectField, DateField e ChipGroup, com `Appear` e live region educada. Leitor de tela em aparelho não verificado. Os demais itens de E5 continuam no estado anterior.
 
 - Comportamento: corrigir o contraste do texto sobre coral, o alvo do `TextLink` e o erro de campo. Erro de campo: ícone, contorno e mensagem, como em 06.11c. O mesmo padrão vale nos outros campos com erro.
 - Medidas (calculadas): texto/branco 17,4; apoio/branco 6,69; apoio/surface 5,94; placeholder/branco 4,74; branco/coral 4,24; link/branco 5,4; desabilitado 5,36; erro/branco 6,54; borda de campo/branco 1,45; branco/`#E63946` 4,17.

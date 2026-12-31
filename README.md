@@ -29,7 +29,7 @@ O app fala só com o back-end; a IA fica atrás dele.
 - Três telas: boas-vindas, entrar e criar conta, com validação de formulário.
 - Permissões de localização (em uso) e câmera/fotos declaradas em `app.config.ts`.
 
-Ainda não existe: login com Apple, recuperação de senha, onboarding, ícone e logotipo próprios, identificador do app no iOS.
+Ainda não existe: login com Apple, criar a nova senha pelo link do e-mail (o pedido de recuperação já existe), onboarding, ícone e logotipo próprios, identificador do app no iOS.
 
 ## Como rodar
 

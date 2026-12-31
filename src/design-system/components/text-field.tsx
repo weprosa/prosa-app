@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 
 import { borderWidths, colors, MAX_FONT_SCALE, radii, sizes, spacing, typography } from '../tokens';
-import { Appear, StateLayer } from './motion-primitives';
+import { FieldError } from './field-error';
+import { StateLayer } from './motion-primitives';
 import { Text } from './text';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
@@ -220,13 +221,7 @@ export function TextField({
       ) : (
         input
       )}
-      {error ? (
-        <Appear>
-          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        </Appear>
-      ) : null}
+      {error ? <FieldError message={error} /> : null}
     </View>
   );
 }

@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidths, colors, radii, sizes, spacing } from '../tokens';
 import { Button } from './button';
-import { Appear, StateLayer } from './motion-primitives';
+import { FieldError } from './field-error';
+import { StateLayer } from './motion-primitives';
 import { Text } from './text';
 import { TextButton } from './text-button';
 import { TextField } from './text-field';
@@ -243,13 +244,7 @@ export function DateField({
           importantForAccessibility="no"
         />
       </Pressable>
-      {error ? (
-        <Appear>
-          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        </Appear>
-      ) : null}
+      {error ? <FieldError message={error} /> : null}
 
       {Platform.OS === 'android' ? (
         picker

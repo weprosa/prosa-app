@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { borderWidths, colors, motion, radii, sizes, spacing } from '../tokens';
-import { Appear, usePressFeedback } from './motion-primitives';
+import { FieldError } from './field-error';
+import { usePressFeedback } from './motion-primitives';
 import { Text } from './text';
 
 export type ChipOption<T extends string> = { value: T; label: string };
@@ -45,13 +46,7 @@ export function ChipGroup<T extends string>({
           );
         })}
       </View>
-      {error ? (
-        <Appear>
-          <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        </Appear>
-      ) : null}
+      {error ? <FieldError message={error} /> : null}
     </View>
   );
 }

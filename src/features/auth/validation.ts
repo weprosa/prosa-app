@@ -12,6 +12,10 @@ export function validateEmail(email: string) {
   if (!EMAIL_PATTERN.test(email.trim())) return 'Confira o e-mail. Exemplo: voce@email.com';
 }
 
+export function validateRecoveryEmail(email: string) {
+  if (!EMAIL_PATTERN.test(email.trim())) return 'Digite um e-mail válido.';
+}
+
 export function validatePassword(password: string) {
   if (!password) return 'Informe sua senha.';
 }
