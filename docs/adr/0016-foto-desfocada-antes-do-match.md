@@ -1,6 +1,6 @@
 # 0016. Foto desfocada antes do match
 
-- Status: Aceito (2026-12-15). A implementação depende de o back-end entregar a versão desfocada.
+- Status: Substituído por [0021](0021-fotos-de-terceiros-e-revelacao.md) (2026-12-30)
 - Data: 2026-12-08
 
 ## Contexto

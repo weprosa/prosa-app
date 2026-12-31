@@ -1,6 +1,6 @@
 # 0019. Tempo real no chat
 
-- Status: Aceito
+- Status: Aceito. Push revisto pelo [ADR 0023](0023-notificacoes-push.md) (2026-12-30). Presença ("Online") continua fora do MVP
 - Data: 2026-12-12
 
 ## Contexto

@@ -12,19 +12,19 @@ Adultos no Brasil que querem conhecer alguém para se relacionar e estão cansad
 
 ## Product Purpose
 
-O Prosa é um app para conhecer pessoas. Antes de ver qualquer perfil, a pessoa passa por um onboarding de perguntas (por exemplo, o que gosta de fazer). Com as respostas, a IA monta uma análise do perfil dela e depois procura pessoas com perfil parecido. Antes do match, a foto aparece só desfocada (quando a pessoa escolheu mostrar as fotos); só quando o match acontece a foto nítida aparece, e a partir daí as duas pessoas podem conversar, trocar fotos e marcar encontros.
+O Prosa é um app para conhecer pessoas. Antes de ver qualquer perfil, a pessoa passa por um onboarding de perguntas (por exemplo, o que gosta de fazer). Com as respostas, a IA monta uma análise do perfil dela e depois procura pessoas com perfil parecido. Cada pessoa escolhe se as suas fotos são públicas, e aparecem nítidas, ou privadas, e aparecem desfocadas até ela decidir revelá-las. Quando o match acontece, as duas pessoas podem conversar, revelar fotos e marcar encontros.
 
 O objetivo atual é um MVP funcional.
 
 ## Positioning
 
-Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e a foto nítida só é revelada depois do match. "Antes do rosto, a pessoa."
+Em apps como o Tinder, a foto vem primeiro e a conversa depois. No Prosa a ordem é invertida: a afinidade é calculada pelo que a pessoa conta, e cada pessoa decide se mostra as fotos desde o começo ou só quando se sentir à vontade. "Antes da “aparência”, a pessoa."
 
 ## Operating Context
 
 - Equipe de três: app (este repositório), back-end em PHP/Laravel, e IA. Cada um com seu repositório dentro da pasta `prosa/`.
 - O app conversa só com o back-end. A IA fica atrás dele.
-- Fluxo: boas-vindas → criar conta ou entrar → onboarding de perguntas → análise do perfil → sugestões → "Quero conhecer" (interesse) → match quando o interesse é mútuo → fotos reveladas → conversa.
+- Fluxo: boas-vindas → criar conta ou entrar → onboarding de perguntas → análise do perfil → sugestões → "Quero conhecer" (interesse) → match quando o interesse é mútuo → conversa → fotos privadas reveladas, se a pessoa quiser.
 
 ## Capabilities and Constraints
 
@@ -46,7 +46,7 @@ Ainda não decidido:
 ## Brand Commitments
 
 - Nome: Prosa. Marca em texto, serifada, na cor coral.
-- Frase: "Antes do rosto, a pessoa."
+- Frase: "Antes da “aparência”, a pessoa." (texto das boas-vindas, confirmado em 2026-12-30)
 - Voz: português do Brasil, direto e caloroso, trata por "você" e fala de si como "a gente".
 - Playfair Display nos títulos, Inter no texto, coral como única cor de destaque, fundo branco. Definidos pelos mockups das três primeiras telas.
 
@@ -57,7 +57,7 @@ Ainda não decidido:
 
 ## Product Principles
 
-1. A pessoa antes do rosto: nada de foto **nítida** de terceiros antes do match. Antes dele, no máximo a versão desfocada gerada no servidor, e só para quem escolheu mostrar as fotos ([ADR 0016](docs/adr/0016-foto-desfocada-antes-do-match.md)).
+1. A pessoa antes do rosto: a afinidade vem do que a pessoa conta, e ela manda nas próprias fotos. Fotos privadas só aparecem desfocadas pelo servidor, até ela revelá-las para uma conexão ([ADR 0021](docs/adr/0021-fotos-de-terceiros-e-revelacao.md)).
 2. Conversa é o produto: o que a pessoa escreve vale mais que qualquer efeito visual.
 3. Pedir só o necessário, na hora em que faz sentido (dados, permissões, passos).
 4. Dado pessoal é sensível por padrão: respostas, localização e fotos são tratadas como tal.

@@ -23,8 +23,8 @@ Já vale para o app:
 
 ### Invariantes exigidas do servidor para fotos
 
-- Foto nítida de terceiro só pode ser entregue depois de o servidor confirmar o match e se o dono escolheu `visible`. Antes do match, somente a variante desfocada gerada no servidor ([ADR 0016](0016-foto-desfocada-antes-do-match.md)). Com `private` ou `null`, nenhuma foto é exposta a terceiros, mesmo com match. O dono pode ver suas fotos nítidas.
-- `/me/photos` é exclusivo do dono. A autorização também vale na entrega de cada arquivo; não pode haver caminho público para originais. URLs emitidas a terceiros e caches sob controle do sistema precisam ser invalidados ao mudar para `private`, sem esperar a assinatura expirar.
+- Foto nítida de terceiro só pode ser entregue se o dono escolheu `visible`, ou se escolheu `private` e revelou para aquela conexão. Sem a revelação, `private` só entrega a variante desfocada gerada no servidor. Com `null`, nenhuma foto é exposta a terceiros. O dono pode ver suas fotos nítidas. Regra completa no [ADR 0021](0021-fotos-de-terceiros-e-revelacao.md).
+- `/me/photos` é exclusivo do dono. A autorização também vale na entrega de cada arquivo; não pode haver caminho público para originais. URLs emitidas a terceiros e caches sob controle do sistema precisam ser invalidados ao mudar para `private`, sem esperar a assinatura expirar. As revelações já feitas a uma conexão continuam valendo.
 - Essas regras são **requisitos para a futura implementação**. Hoje não há rotas de fotos em `routes/api.php`, nem fotos no payload de `app/Actions/Matching/ListMatchSuggestionsAction.php`. A ausência de fotos no payload não é uma implementação de autorização. `config/filesystems.php` já configura discos privado, público e S3; isso não garante acesso por solicitante.
 - Contrato proposto, política de cache e testes de aceite em [onboarding v2, itens 3–4](../contracts/onboarding-v2.md#3-fotos-etapa-4).
 
@@ -36,7 +36,7 @@ Já vale para o app:
 - `POST /v1/auth/google`, sem autenticação, recebe `{ id_token: string }` (máximo 8192) e responde 200 com o mesmo envelope de sessão. Erros: 401 `invalid_google_token`, 409 `social_account_conflict`, 422 de validação e 429 por limite de 5 chamadas por minuto por IP. Fontes: `GoogleLoginRequest.php`, `AuthController.php`, `bootstrap/app.php` e `app/Providers/AppServiceProvider.php`.
 - O 422 responde `{ message: "Dados inválidos.", code: "validation_error", errors }`, com mensagens por campo. Login inválido é 401 `invalid_credentials`. Fontes: `bootstrap/app.php`, `app/Support/ApiErrorResponse.php` e `AuthController.php`.
 - JWT tem **60 minutos como padrão configurável**, via `JWT_TTL` em `config/jwt.php`. `JwtAuthenticationService::tokenPayload` calcula `expires_in` a partir dessa configuração. O app usa o prazo devolvido; não pressupõe 60 minutos em produção.
-- O app guarda token e validade no SecureStore e usa `POST /v1/auth/refresh` quando faltam menos de 5 min ou uma vez após um 401, com uma renovação por vez. Token já expirado não é renovado pelo app: a pessoa entra de novo (decisão de produto de 2026-11-14). Ao abrir, confere sessão válida com `GET /v1/auth/user`. **Ambas as rotas já são usadas**, em `src/lib/api/client.ts` e `src/features/auth/session-gate.tsx`, e estão implementadas em `routes/api.php` e `AuthController.php`.
+- O app guarda token e validade no SecureStore e usa `POST /v1/auth/refresh` quando faltam menos de 5 min ou uma vez após um 401, com uma renovação por vez. Token já expirado não é renovado pelo app: a pessoa entra de novo (comportamento atual). **Decisão de 2026-12-30, ainda não implementada:** sessão longa, com token de renovação; ver "Proposto, sem rota no back-end". Ao abrir, confere sessão válida com `GET /v1/auth/user`. **Ambas as rotas já são usadas**, em `src/lib/api/client.ts` e `src/features/auth/session-gate.tsx`, e estão implementadas em `routes/api.php` e `AuthController.php`.
 - `POST /v1/auth/logout` também existe em `routes/api.php` e já é usado por `src/features/profile/my-profile-service.ts`. Verificação de e-mail e redefinição de senha existem nas rotas, mas ainda não são usadas pelo app.
 - Login com Google ligado (ver [ADR 0010](0010-login-com-google.md)); Apple ainda sem ação.
 
@@ -53,7 +53,7 @@ Já vale para o app:
 
 ### Retomada do onboarding no app
 
-A etapa 1 guarda `target_genders` no cache em memória até o PUT de preferências da etapa 2. A entrada `/onboarding` consulta o servidor. A precedência desta revisão para `nextOnboardingHref`, em `src/features/onboarding/steps.ts`, é:
+A etapa 1 guarda `target_genders` no cache em memória até o PUT de preferências da etapa 2. A entrada `/onboarding` consulta o servidor. A precedência desta revisão para `nextOnboardingHref`, em `src/features/onboarding/steps.ts`, é a de hoje. Ela muda com o [ADR 0022](0022-questionario-antes-das-fotos.md), que põe o questionário entre as etapas 3 e 4:
 
 1. `onboarding_completed = true` → etapa 4 se `photo_visibility = null`; senão, narrativa ou Início conforme `story_completed`. Contas antigas concluídas sem endereço não voltam à etapa 1.
 2. Para quem não concluiu, perfil/endereço incompleto ou `relationship_intention = null` → etapa 1.
@@ -87,7 +87,9 @@ Pendências do cadastro:
 
 Ausência conferida em `routes/api.php`:
 
-- Perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão), fotos de terceiros, desfazer match, bloquear, denunciar, não lidas e status online: sem rota. O app omite essas partes. Fotos desfocadas antes do match: [ADR 0016](0016-foto-desfocada-antes-do-match.md).
+- Perfil detalhado de outra pessoa (sobre mim, o básico, ponto de conexão), fotos de terceiros, desfazer match, bloquear, denunciar, não lidas e status online: sem rota. O app omite essas partes. Regras das fotos: [ADR 0021](0021-fotos-de-terceiros-e-revelacao.md).
+- Sessão longa: hoje `POST /v1/auth/refresh` está atrás de `auth:api` e recusa token vencido. O pedido é um token de renovação que funcione depois do vencimento, seja trocado a cada uso e seja cancelado ao sair da conta ou redefinir a senha. Duração a definir; a proposta é de 30 dias sem uso.
+- Registro do aparelho para push: [ADR 0023](0023-notificacoes-push.md).
 
 ### Capacidade implementada hoje: sugestões
 

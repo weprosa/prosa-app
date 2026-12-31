@@ -1,9 +1,9 @@
 # 0006. Permissões: localização em uso e câmera
 
-- Status: Aceito, microfone revisto pelo ADR 0012
+- Status: Aceito, microfone revisto pelo ADR 0012 e push pelo ADR 0023
 - Data: 2026-11-09
 
-O [ADR 0012](0012-ditado-por-voz.md) permite microfone e reconhecimento de fala apenas para ditado na narrativa, revendo os trechos abaixo sobre microfone.
+O [ADR 0012](0012-ditado-por-voz.md) permite microfone e reconhecimento de fala apenas para ditado na narrativa, revendo os trechos abaixo sobre microfone. O [ADR 0023](0023-notificacoes-push.md) inclui notificações push no MVP, como última funcionalidade.
 
 ## Contexto
 
