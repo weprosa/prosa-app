@@ -19,9 +19,12 @@ export function TextButton({
   tone = 'default',
   icon,
   color = 'text',
+  disabled = false,
+  accessibilityState,
   ...rest
 }: TextButtonProps) {
   const muted = tone === 'muted';
+  const contentColor = disabled ? 'textDisabled' : muted ? 'textSecondary' : color;
 
   return (
     <Pressable
@@ -29,17 +32,23 @@ export function TextButton({
       accessibilityLabel={label}
       hitSlop={spacing.xs}
       {...rest}
-      style={({ pressed }) => [styles.base, pressed && styles.pressed]}
+      disabled={disabled}
+      accessibilityState={{ ...accessibilityState, disabled: !!disabled }}
+      style={({ pressed }) => [styles.base, pressed && !disabled && styles.pressed]}
     >
       {icon ? (
         <Ionicons
           name={icon}
           size={sizes.iconSmall}
-          color={muted ? colors.textSecondary : colors[color]}
+          color={colors[contentColor]}
           accessible={false}
         />
       ) : null}
-      <Text variant={muted ? 'bodySmall' : 'label'} color={muted ? 'textSecondary' : color}>
+      <Text
+        variant={muted ? 'bodySmall' : 'label'}
+        color={contentColor}
+        style={disabled ? styles.disabledLabel : undefined}
+      >
         {label}
       </Text>
     </Pressable>
@@ -56,4 +65,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   pressed: { opacity: 0.6 },
+  disabledLabel: { flexShrink: 1, textAlign: 'center' },
 });

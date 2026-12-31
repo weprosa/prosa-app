@@ -14,6 +14,7 @@ export { LocationLabel, type LocationLabelProps } from './components/location-la
 export { Notice, type NoticeProps } from './components/notice';
 export { ProgressSteps, type ProgressStepsProps } from './components/progress-steps';
 export { Screen, type ScreenProps } from './components/screen';
+export { StatusHeader, type StatusHeaderProps } from './components/status-header';
 export { SelectField, type SelectFieldProps, type SelectOption } from './components/select-field';
 export { Slider, RangeSlider, type SliderProps, type RangeSliderProps } from './components/slider';
 export {
