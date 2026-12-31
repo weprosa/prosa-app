@@ -36,6 +36,32 @@ export async function signIn(input: SignInInput) {
   );
 }
 
+/** A resposta genérica não confirma existência da conta nem entrega do e-mail. */
+export function requestPasswordReset(email: string) {
+  return api<{ message: string }>('/v1/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+  });
+}
+
+export function passwordResetErrorMessage(error: unknown) {
+  const emailError = passwordResetEmailError(error);
+  if (emailError) return emailError;
+  if (error instanceof ApiError && error.status === 429) {
+    return 'Muitas tentativas. Tente novamente mais tarde.';
+  }
+  if (error instanceof NetworkError) return 'Sem conexão. Verifique sua internet.';
+  return authErrorMessage(error);
+}
+
+/** Tradução própria da recuperação, sem alterar os erros de Entrar/Criar conta. */
+export function passwordResetEmailError(error: unknown): string | undefined {
+  if (error instanceof ApiError && error.status === 422 && error.fieldErrors.email?.length) {
+    return 'Digite um e-mail válido.';
+  }
+}
+
 export async function signInWithGoogle(): Promise<User | null> {
   const idToken = await getGoogleIdToken();
   if (idToken === null) return null;
